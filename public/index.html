@@ -4,20 +4,216 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#401d2d">
-    <meta name="description" content="Votre répertoire personnel de vins goûtés.">
-    <title>Viniflow</title>
+    <meta name="description" content="Scannez vos étiquettes et gardez la mémoire de chaque vin goûté.">
+    <title>Viniflow — Mes vins goûtés</title>
     <link rel="manifest" href="/manifest.webmanifest">
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
     <link rel="stylesheet" href="/styles.css">
   </head>
   <body>
-    <main class="shell">
-      <img src="/icons/icon.svg" alt="" width="72" height="72">
-      <p class="eyebrow">Votre cave personnelle</p>
-      <h1>Viniflow</h1>
-      <p>Scannez vos étiquettes et gardez la mémoire de chaque vin goûté.</p>
-      <p class="status">Le répertoire et le scanner sont en préparation.</p>
+    <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="icon-scan" viewBox="0 0 24 24">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3m13 5h3a2 2 0 0 0 2-2v-3M7 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-history" viewBox="0 0 24 24">
+        <path d="M4 5v5h5M4.8 10a8 8 0 1 1 .7 7M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24">
+        <path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-search" viewBox="0 0 24 24">
+        <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="m16 16 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-camera" viewBox="0 0 24 24">
+        <path d="M4 7h3l1.5-2h7L17 7h3a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/>
+      </symbol>
+      <symbol id="icon-image" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <circle cx="9" cy="9" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/>
+        <path d="m4 17 5-5 4 4 3-3 5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-bottle" viewBox="0 0 24 24">
+        <path d="M9 2h6v5c0 2 3 3 3 6v7a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-7c0-3 3-4 3-6V2Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M9 2h6M6 13h12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="icon-edit" viewBox="0 0 24 24">
+        <path d="m14 5 5 5M4 20l3.5-.7L20 6.8 17.2 4 4.7 16.5 4 20Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24">
+        <path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+    </svg>
+
+    <a class="skip-link" href="#main-content">Aller au contenu</a>
+    <header class="app-header">
+      <a class="brand" href="#historique" aria-label="Viniflow, revenir à l’historique">
+        <img src="/icons/icon.svg" alt="" width="42" height="42">
+        <span>Viniflow</span>
+      </a>
+      <span class="local-badge"><span class="status-dot" aria-hidden="true"></span> Sur cet appareil</span>
+    </header>
+
+    <main id="main-content" class="app-shell" tabindex="-1">
+      <section id="history-view" class="view" aria-labelledby="history-title">
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow">Ma cave personnelle</p>
+            <h1 id="history-title">Mes vins goûtés</h1>
+            <p>Chaque étiquette raconte une rencontre. Retrouvez vos bouteilles, leurs cépages et leurs terroirs.</p>
+          </div>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#scanner"><svg class="icon" aria-hidden="true"><use href="#icon-scan"></use></svg>Scanner une étiquette</a>
+            <a class="button button-secondary" href="#nouveau"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg>Ajouter manuellement</a>
+          </div>
+        </div>
+
+        <dl class="stats" aria-label="Statistiques de ma cave">
+          <div><dt>Vins goûtés</dt><dd id="stat-total">0</dd></div>
+          <div><dt>Régions</dt><dd id="stat-regions">0</dd></div>
+          <div><dt>Cépages</dt><dd id="stat-grapes">0</dd></div>
+        </dl>
+
+        <div class="section-heading">
+          <h2>Mon répertoire</h2>
+          <span id="result-count" class="result-count"></span>
+        </div>
+        <div class="toolbar">
+          <label class="search-field">
+            <span class="sr-only">Rechercher dans mon répertoire</span>
+            <svg class="icon" aria-hidden="true"><use href="#icon-search"></use></svg>
+            <input id="search-input" type="search" placeholder="Nom, cépage, vigneron, région…" autocomplete="off">
+          </label>
+          <label class="filter-field">
+            <span class="sr-only">Filtrer par type de vin</span>
+            <select id="type-filter">
+              <option value="all">Tous les types</option>
+              <option value="red">Rouges</option>
+              <option value="white">Blancs</option>
+              <option value="rose">Rosés</option>
+              <option value="sparkling">Effervescents</option>
+              <option value="dessert">Doux ou liquoreux</option>
+              <option value="other">Autres</option>
+            </select>
+          </label>
+        </div>
+        <div id="wine-list" class="wine-list"></div>
+        <div id="empty-state" class="empty-state" hidden>
+          <svg class="empty-icon" aria-hidden="true"><use href="#icon-bottle"></use></svg>
+          <h2 id="empty-title">Votre répertoire attend sa première bouteille</h2>
+          <p id="empty-text">Scannez une étiquette ou ajoutez un vin manuellement pour commencer votre historique.</p>
+          <a id="empty-action" class="button button-primary" href="#scanner">Scanner ma première étiquette</a>
+        </div>
+      </section>
+
+      <section id="scanner-view" class="view narrow-view" aria-labelledby="scanner-title" hidden>
+        <a class="back-link" href="#historique"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>Retour à l’historique</a>
+        <div class="page-heading">
+          <p class="eyebrow">Nouvelle dégustation</p>
+          <h1 id="scanner-title">Scanner une étiquette</h1>
+          <p>Nous préremplirons la fiche. Vous pourrez vérifier et corriger chaque information avant de l’enregistrer.</p>
+        </div>
+        <div class="panel scanner-panel">
+          <div id="scan-picker" class="scan-picker">
+            <svg class="scan-illustration" aria-hidden="true"><use href="#icon-scan"></use></svg>
+            <h2>Photographiez l’étiquette</h2>
+            <p>Placez l’étiquette à plat, avec une lumière uniforme et un texte bien net.</p>
+            <div class="scan-actions">
+              <label class="button button-primary file-button"><svg class="icon" aria-hidden="true"><use href="#icon-camera"></use></svg>Prendre une photo<input id="camera-input" type="file" accept="image/*" capture="environment" hidden></label>
+              <label class="button button-secondary file-button"><svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg>Choisir une image<input id="gallery-input" type="file" accept="image/*" hidden></label>
+            </div>
+          </div>
+          <div id="scan-preview" class="scan-preview" hidden>
+            <img id="scan-image" alt="Aperçu de l’étiquette sélectionnée">
+            <div class="scan-preview-actions">
+              <button id="analyze-button" class="button button-primary" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-scan"></use></svg>Analyser l’étiquette</button>
+              <button id="retake-button" class="button button-secondary" type="button">Changer de photo</button>
+            </div>
+          </div>
+          <div id="scan-loading" class="loading-state" role="status" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <h2 id="scan-loading-title">Lecture de l’étiquette…</h2>
+            <p id="scan-loading-text">La reconnaissance peut prendre quelques secondes.</p>
+          </div>
+          <p id="scan-message" class="form-message" role="status" aria-live="polite"></p>
+          <button id="scan-manual-button" class="button button-secondary full-button" type="button" hidden>Continuer avec cette photo sans OCR</button>
+          <details id="ocr-text-details" class="ocr-details" hidden>
+            <summary>Voir le texte détecté</summary>
+            <pre id="ocr-text"></pre>
+          </details>
+        </div>
+        <div class="manual-alternative"><span>Vous préférez saisir les informations ?</span><a href="#nouveau">Remplir la fiche manuellement</a></div>
+      </section>
+
+      <section id="form-view" class="view form-view" aria-labelledby="form-title" hidden>
+        <a id="form-back" class="back-link" href="#historique"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>Annuler</a>
+        <div class="page-heading">
+          <p id="form-eyebrow" class="eyebrow">Nouvelle dégustation</p>
+          <h1 id="form-title">Ajouter un vin</h1>
+          <p id="form-description">Renseignez les informations que vous connaissez. Seul le nom est obligatoire.</p>
+        </div>
+        <details id="form-ocr-details" class="ocr-details form-ocr-details" hidden>
+          <summary>Voir le texte détecté sur l’étiquette</summary>
+          <pre id="form-ocr-text"></pre>
+        </details>
+        <form id="wine-form" novalidate>
+          <input id="wine-id" type="hidden">
+          <fieldset class="form-section">
+            <legend>La bouteille</legend>
+            <div class="form-layout">
+              <div class="form-grid">
+                <label class="field field-full"><span>Nom du vin *</span><input id="wine-name" name="name" required maxlength="160" autocomplete="off" placeholder="Ex. Château Margaux"><small id="name-error" class="field-error"></small></label>
+                <label class="field"><span>Année</span><input id="wine-vintage" name="vintage" type="number" inputmode="numeric" min="1800" step="1" placeholder="2018"><small id="vintage-error" class="field-error"></small></label>
+                <label class="field"><span>Type de vin</span><select id="wine-type" name="wineType"><option value="">Non renseigné</option><option value="red">Rouge</option><option value="white">Blanc</option><option value="rose">Rosé</option><option value="sparkling">Effervescent</option><option value="dessert">Doux ou liquoreux</option><option value="other">Autre</option></select></label>
+              </div>
+              <div class="photo-field">
+                <div class="photo-preview">
+                  <img id="form-photo-image" alt="Étiquette du vin" hidden>
+                  <div id="form-photo-placeholder" class="photo-placeholder"><svg class="icon" aria-hidden="true"><use href="#icon-bottle"></use></svg><span>Photo de l’étiquette</span></div>
+                </div>
+                <label class="button button-small button-secondary file-button">Ajouter une photo<input id="form-photo-input" type="file" accept="image/*" hidden></label>
+                <button id="remove-photo" class="text-button" type="button" hidden>Retirer la photo</button>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-section">
+            <legend>Le producteur et le terroir</legend>
+            <div class="form-grid">
+              <label class="field field-full"><span>Cépages</span><input id="wine-grapes" name="grapes" maxlength="500" autocomplete="off" placeholder="Ex. Merlot, Cabernet Franc"><small class="field-hint">Séparez les cépages par des virgules.</small></label>
+              <label class="field field-full"><span>Vigneron ou domaine</span><input id="wine-winemaker" name="winemaker" maxlength="160" autocomplete="off" placeholder="Ex. Famille Dupont"></label>
+              <label class="field"><span>Région</span><input id="wine-region" name="region" maxlength="160" autocomplete="off" placeholder="Ex. Bordeaux"></label>
+              <label class="field"><span>Pays</span><input id="wine-country" name="country" maxlength="160" autocomplete="off" placeholder="Ex. France"></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-section">
+            <legend>La dégustation</legend>
+            <label class="field date-field"><span>Date de dégustation</span><input id="wine-tasted-at" name="tastedAt" type="date"><small id="tastedAt-error" class="field-error"></small></label>
+          </fieldset>
+          <p id="form-message" class="form-message" role="alert"></p>
+          <div class="form-submit"><button id="save-button" class="button button-primary" type="submit">Enregistrer dans mon répertoire</button></div>
+        </form>
+      </section>
+
+      <section id="detail-view" class="view detail-view" aria-label="Détail du vin" hidden>
+        <a class="back-link" href="#historique"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>Retour à l’historique</a>
+        <div id="wine-detail"></div>
+      </section>
     </main>
-    <script src="/sw-register.js"></script>
+
+    <nav class="bottom-nav" aria-label="Navigation principale">
+      <a href="#historique" data-nav="historique"><svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg><span>Historique</span></a>
+      <a href="#scanner" data-nav="scanner" class="nav-scan"><span class="nav-scan-icon"><svg class="icon" aria-hidden="true"><use href="#icon-scan"></use></svg></span><span>Scanner</span></a>
+      <a href="#nouveau" data-nav="nouveau"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg><span>Ajouter</span></a>
+    </nav>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <noscript><p class="noscript">Viniflow a besoin de JavaScript pour enregistrer votre répertoire sur cet appareil.</p></noscript>
+    <script type="module" src="/js/app.js"></script>
   </body>
 </html>
