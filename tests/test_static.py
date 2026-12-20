@@ -69,6 +69,7 @@ class StaticAssetTests(unittest.TestCase):
         shell_block = re.search(r"const SHELL = \[(.*?)\];", worker, re.DOTALL).group(1)
         shell = re.findall(r'"([^"]+)"', shell_block)
         self.assertIn("/js/app.js", shell)
+        self.assertIn("/js/backup.js", shell)
         self.assertIn("/js/geo.js", shell)
         self.assertIn("/js/map.js", shell)
         for reference in shell:

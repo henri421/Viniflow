@@ -19,6 +19,12 @@
       <symbol id="icon-plus" viewBox="0 0 24 24">
         <path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="icon-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4m-5 5 5-5 5 5M4 16v5h16v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
       <symbol id="icon-history" viewBox="0 0 24 24">
         <path d="M4 5v5h5M4.8 10a8 8 0 1 1 .7 7M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
@@ -105,6 +111,14 @@
             </select>
           </label>
         </div>
+        <div class="backup-bar">
+          <div class="backup-copy"><strong>Sauvegarde personnelle</strong><span>Exporte tes fiches, photos, notes et positions dans un fichier JSON à conserver où tu veux.</span></div>
+          <div class="backup-actions">
+            <button id="export-backup" class="button button-small button-secondary" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-download"></use></svg>Exporter</button>
+            <label class="button button-small button-secondary file-button"><svg class="icon" aria-hidden="true"><use href="#icon-upload"></use></svg>Importer<input id="import-backup" type="file" accept=".json,application/json" hidden></label>
+          </div>
+        </div>
+        <p id="backup-message" class="form-message backup-message" role="status" aria-live="polite"></p>
         <div id="wine-list" class="wine-list"></div>
         <div id="empty-state" class="empty-state" hidden>
           <svg class="empty-icon" aria-hidden="true"><use href="#icon-bottle"></use></svg>

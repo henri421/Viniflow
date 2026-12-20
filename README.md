@@ -1,6 +1,6 @@
 # Viniflow
 
-Viniflow est une PWA mobile pour scanner ses étiquettes de vin, constituer un répertoire personnel des bouteilles goûtées et retrouver ses domaines sur une carte. Une fiche peut aussi être saisie entièrement manuellement.
+Viniflow est une PWA mobile pour scanner ses étiquettes de vin, constituer un répertoire personnel des bouteilles goûtées, retrouver ses domaines sur une carte et sauvegarder ses données. Une fiche peut aussi être saisie entièrement manuellement.
 
 ## Fonctionnalités
 
@@ -12,13 +12,24 @@ Viniflow est une PWA mobile pour scanner ses étiquettes de vin, constituer un r
 - Recherche dans les arômes, les commentaires et les lieux en plus des informations de la bouteille.
 - Carte hors ligne avec marqueurs cliquables, zoom et liste des vins cartographiés.
 - Coordonnées manuelles ou géolocalisation sur demande, avec mini-carte dans la fiche détaillée.
+- Export JSON complet et import par fusion avec validation préalable et écriture atomique.
 - Modification et suppression des fiches.
-- Fonctionnement hors ligne de l’historique et de la carte grâce à IndexedDB et au service worker.
+- Fonctionnement hors ligne de l’historique, de la carte et des sauvegardes grâce à IndexedDB et au service worker.
 - Installation sur l’écran d’accueil via le manifeste PWA.
 
-Les fiches, les photos, les notes et les coordonnées restent dans le stockage du navigateur. Elles ne sont ni synchronisées ni envoyées à un serveur de sauvegarde. Effacer les données du site dans le navigateur efface également l’historique.
+Les fiches, les photos, les notes et les coordonnées restent dans le stockage du navigateur. Elles ne sont ni synchronisées ni envoyées à un serveur de sauvegarde. Effacer les données du site dans le navigateur efface également l’historique : pense donc à exporter régulièrement une sauvegarde.
 
 La carte utilise un fond mondial simplifié intégré à l’application : aucun fond de carte ni service de cartographie externe n’est appelé. La géolocalisation n’est demandée qu’après un appui explicite sur « Utiliser ma position » et sa position n’est transmise à aucun tiers par Viniflow.
+
+## Sauvegarder et restaurer
+
+1. Dans **Historique**, choisir **Exporter** pour télécharger `viniflow-AAAA-MM-JJ.json`.
+2. Conserver ce fichier sur ton appareil ou dans l’espace de stockage de ton choix.
+3. Pour restaurer, choisir **Importer**, sélectionner le JSON puis confirmer le nombre de fiches à ajouter.
+
+L’export et l’import s’effectuent entièrement dans le navigateur. Le fichier contient les fiches, les photos, les notes de goût et les coordonnées : **il n’est pas chiffré et doit être conservé comme une donnée personnelle sensible**.
+
+À l’import, le fichier est limité à 100 Mo et 10 000 fiches. Son format, ses identifiants, ses champs et ses images sont validés avant toute écriture. Les fiches dont l’identifiant existe déjà sont ignorées : l’import par fusion ne modifie ni ne supprime le travail local. Les nouvelles fiches sont ensuite écrites dans une seule transaction IndexedDB.
 
 ## Lancer l’application
 
@@ -30,7 +41,7 @@ python3 server.py
 
 Ouvrir `http://127.0.0.1:8000`. Le serveur fourni écoute volontairement uniquement sur `127.0.0.1`.
 
-Sans configuration supplémentaire, la saisie manuelle, la photo, les notes, la carte et l’historique fonctionnent. Pour utiliser l’appareil photo ou la géolocalisation sur un téléphone, l’application doit être servie depuis un contexte sécurisé HTTPS ; `localhost` est accepté pour les tests sur ordinateur.
+Sans configuration supplémentaire, la saisie manuelle, la photo, les notes, la carte, les sauvegardes et l’historique fonctionnent. Pour utiliser l’appareil photo ou la géolocalisation sur un téléphone, l’application doit être servie depuis un contexte sécurisé HTTPS ; `localhost` est accepté pour les tests sur ordinateur.
 
 ## Activer la reconnaissance d’étiquette
 
@@ -56,7 +67,7 @@ Prérequis supplémentaires pour les tests JavaScript : Node.js 22+.
 npm test
 ```
 
-La suite couvre la validation des fiches et des coordonnées, les notes et arômes, la recherche, le tri, les statistiques, la projection et le zoom de la carte, les erreurs du scanner, l’extraction OCR simulée, les imports, les ressources PWA et les routes HTTP en loopback. Aucun test ne nécessite d’appel réseau à Mistral ou à un service de cartographie.
+La suite couvre la validation des fiches et des coordonnées, les notes et arômes, la recherche, le tri, les statistiques, la projection et le zoom de la carte, les allers-retours et refus de sauvegardes JSON, les transactions IndexedDB simulées, les erreurs du scanner, l’extraction OCR simulée, les imports de modules, les ressources PWA et les routes HTTP en loopback. Aucun test ne nécessite d’appel réseau à Mistral ou à un service de cartographie.
 
 Commandes de vérification supplémentaires :
 
@@ -67,8 +78,9 @@ python3 -m json.tool public/manifest.webmanifest >/dev/null
 
 ## Structure
 
-- `public/js/app.js` : navigation et rendu des écrans.
-- `public/js/db.js` : persistance IndexedDB.
+- `public/js/app.js` : navigation, rendu des écrans, export et import.
+- `public/js/backup.js` : format JSON versionné, validation et fusion des sauvegardes.
+- `public/js/db.js` : persistance IndexedDB et transactions groupées.
 - `public/js/wine.js` : modèle de fiche versionné, validation, recherche et statistiques.
 - `public/js/scanner.js` : optimisation des images et appel au endpoint OCR.
 - `public/js/geo.js` : projection géographique et calcul du cadrage.
@@ -79,6 +91,6 @@ python3 -m json.tool public/manifest.webmanifest >/dev/null
 
 ## Modèle de données et évolutions
 
-Les nouvelles fiches utilisent `schemaVersion: 2` avec les champs facultatifs `rating`, `aromas`, `tasteNotes` et `location`. Les fiches de la version 1 restent lisibles et passent en version 2 lorsqu’elles sont modifiées. Les dates de création et de modification sont conservées.
+Les nouvelles fiches utilisent `schemaVersion: 2` avec les champs facultatifs `rating`, `aromas`, `tasteNotes` et `location`. Les fiches de la version 1 restent lisibles et passent en version 2 lorsqu’elles sont modifiées ou importées. Les dates de création et de modification sont conservées.
 
-Les prochaines évolutions pourront porter sur l’export et la sauvegarde des données, la synchronisation chiffrée et un fond de carte plus détaillé, tout en préservant le fonctionnement local de l’historique.
+Les sauvegardes utilisent un format enveloppe distinct avec `application: "Viniflow"` et `formatVersion: 1`. Les prochaines évolutions pourront porter sur la synchronisation chiffrée et un fond de carte plus détaillé, tout en préservant le fonctionnement local de l’historique.

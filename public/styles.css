@@ -422,6 +422,53 @@ h2 {
   padding: 0 0.85rem;
 }
 
+.backup-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  background: var(--paper);
+}
+
+.backup-copy {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.backup-copy strong {
+  color: var(--burgundy);
+  font-size: 0.85rem;
+}
+
+.backup-copy span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+
+.backup-actions {
+  display: flex;
+  flex: 1 1 15rem;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: flex-end;
+}
+
+.backup-actions .button {
+  flex: 1;
+}
+
+.backup-message {
+  margin: -0.25rem 0 1rem;
+}
+
 .wine-list {
   display: grid;
   gap: 1rem;
@@ -1218,6 +1265,14 @@ h2 {
 
   .toolbar {
     grid-template-columns: minmax(0, 1fr) 13rem;
+  }
+
+  .backup-actions {
+    flex: 0 0 auto;
+  }
+
+  .backup-actions .button {
+    flex: 0 0 auto;
   }
 
   .wine-list {

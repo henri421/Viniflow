@@ -1,4 +1,5 @@
-import { deleteWine, listWines, saveWine } from "./db.js";
+import { deleteWine, listWines, saveWine, saveWines } from "./db.js";
+import { BackupError, MAX_BACKUP_BYTES, mergeWines, parseBackup, serializeBackup } from "./backup.js";
 import { analyzeLabel, optimizeImage } from "./scanner.js";
 import { createWineMap } from "./map.js";
 import {
@@ -629,7 +630,76 @@ async function removeWine(wine, button) {
   }
 }
 
+function setBackupBusy(busy) {
+  byId("export-backup").disabled = busy;
+  byId("import-backup").disabled = busy;
+}
+
+function exportBackup() {
+  const message = byId("backup-message");
+  if (!state.wines.length) {
+    setMessage(message, "Ajoute au moins un vin avant de créer une sauvegarde.", "error");
+    return;
+  }
+  try {
+    const blob = new Blob([serializeBackup(state.wines)], { type: "application/json;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = element("a");
+    link.href = url;
+    link.download = `viniflow-${localToday()}.json`;
+    link.hidden = true;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setMessage(message, `Sauvegarde de ${state.wines.length} ${state.wines.length === 1 ? "vin" : "vins"} téléchargée. Conserve ce fichier dans un endroit sûr.`);
+  } catch {
+    setMessage(message, "Le téléchargement a échoué. Vérifiez les autorisations de téléchargement du navigateur.", "error");
+  }
+}
+
+async function importBackup(file) {
+  if (!file) return;
+  const message = byId("backup-message");
+  setBackupBusy(true);
+  setMessage(message, "Lecture et validation de la sauvegarde…");
+  let saved = false;
+  try {
+    if (file.size > MAX_BACKUP_BYTES) throw new BackupError("La sauvegarde dépasse la taille maximale de 100 Mo.");
+    const imported = parseBackup(await file.text());
+    const merge = mergeWines(state.wines, imported);
+    if (!merge.added.length) {
+      setMessage(message, imported.length ? `Aucune nouvelle fiche à importer : ${merge.skipped} ${merge.skipped === 1 ? "doublon ignoré" : "doublons ignorés"}.` : "Cette sauvegarde ne contient aucune fiche.");
+      return;
+    }
+    const duplicates = merge.skipped ? `${merge.skipped} ${merge.skipped === 1 ? "doublon sera ignoré" : "doublons seront ignorés"}.\n` : "";
+    const confirmed = window.confirm(`Importer ${merge.added.length} ${merge.added.length === 1 ? "fiche" : "fiches"} ?\n\n${duplicates}Tes fiches existantes ne seront pas modifiées.`);
+    if (!confirmed) {
+      setMessage(message, "Import annulé. Aucune fiche n’a été ajoutée.");
+      return;
+    }
+    setMessage(message, `Enregistrement de ${merge.added.length} ${merge.added.length === 1 ? "fiche" : "fiches"}…`);
+    await saveWines(merge.added);
+    saved = true;
+    await refreshWines();
+    const duplicatesResult = merge.skipped ? ` ${merge.skipped} ${merge.skipped === 1 ? "doublon ignoré" : "doublons ignorés"}.` : "";
+    setMessage(message, `${merge.added.length} ${merge.added.length === 1 ? "fiche importée" : "fiches importées"}.${duplicatesResult}`);
+    showToast("La sauvegarde a été importée dans ton historique.");
+  } catch (error) {
+    if (saved) setMessage(message, "Les fiches ont été enregistrées, mais la liste n’a pas pu être actualisée. Recharge l’historique.", "error");
+    else setMessage(message, error instanceof BackupError ? error.message : "L’import a échoué. Aucune fiche n’a été ajoutée.", "error");
+  } finally {
+    setBackupBusy(false);
+  }
+}
+
 function bindEvents() {
+  byId("export-backup").addEventListener("click", exportBackup);
+  byId("import-backup").addEventListener("change", (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    importBackup(file);
+  });
   byId("geolocate-button").addEventListener("click", geolocateWine);
   byId("map-zoom-in").addEventListener("click", () => setMapZoom(state.mapZoom * 2));
   byId("map-zoom-out").addEventListener("click", () => setMapZoom(state.mapZoom / 2));

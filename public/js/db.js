@@ -41,15 +41,21 @@ export async function getWine(id) {
   });
 }
 
-export async function saveWine(wine) {
+export async function saveWines(wines) {
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = database.transaction(STORE, "readwrite");
-    transaction.objectStore(STORE).put(wine);
-    transaction.oncomplete = () => resolve(wine);
+    const store = transaction.objectStore(STORE);
+    wines.forEach((wine) => store.put(wine));
+    transaction.oncomplete = () => resolve(wines);
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);
   });
+}
+
+export async function saveWine(wine) {
+  const [saved] = await saveWines([wine]);
+  return saved;
 }
 
 export async function deleteWine(id) {
