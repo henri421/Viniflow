@@ -1,0 +1,18 @@
+{
+  "name": "Viniflow — Mes vins goûtés",
+  "short_name": "Viniflow",
+  "description": "Le répertoire personnel de vos étiquettes et vins goûtés.",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f3ee",
+  "theme_color": "#401d2d",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
