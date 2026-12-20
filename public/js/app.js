@@ -1,8 +1,14 @@
 import { deleteWine, listWines, saveWine } from "./db.js";
 import { analyzeLabel, optimizeImage } from "./scanner.js";
+import { createWineMap } from "./map.js";
 import {
+  COMMON_AROMAS,
   filterAndSortWines,
+  formatRating,
   getWineStats,
+  normalizeAromas,
+  normalizeLocation,
+  normalizeSearch,
   validateWine,
   wineFromForm,
   wineTypeLabel
@@ -11,6 +17,7 @@ import {
 const byId = (id) => document.getElementById(id);
 const views = {
   historique: byId("history-view"),
+  carte: byId("map-view"),
   scanner: byId("scanner-view"),
   nouveau: byId("form-view"),
   vin: byId("detail-view"),
@@ -25,10 +32,19 @@ const state = {
   formPhoto: null,
   formExisting: null,
   formPhotoRequest: 0,
+  locationRequest: 0,
   prefill: null,
   scanImage: null,
   scanRequest: 0,
+  mapZoom: 1,
   toastTimer: null
+};
+const FORM_FIELD_IDS = {
+  name: "wine-name",
+  vintage: "wine-vintage",
+  tastedAt: "wine-tasted-at",
+  rating: "wine-rating",
+  location: "wine-latitude"
 };
 
 function element(tag, className, text) {
@@ -112,6 +128,10 @@ function renderRoute() {
   if (route.name === "historique") {
     document.title = "Viniflow — Mes vins goûtés";
     renderHistory();
+  } else if (route.name === "carte") {
+    document.title = "La carte de mes vins — Viniflow";
+    state.mapZoom = 1;
+    renderMap(route.id);
   } else if (route.name === "scanner") {
     document.title = "Scanner une étiquette — Viniflow";
     resetScanner();
@@ -148,7 +168,9 @@ function renderRoute() {
 
 async function refreshWines() {
   state.wines = await listWines();
-  if (readRoute().name === "historique") renderHistory();
+  const route = readRoute();
+  if (route.name === "historique") renderHistory();
+  if (route.name === "carte") renderMap(route.id);
 }
 
 function renderHistory() {
@@ -199,6 +221,32 @@ function createWineCard(wine) {
   link.append(photo, content);
   card.append(link);
   return card;
+}
+
+function renderMap(selectedId = null) {
+  const wines = filterAndSortWines(state.wines.filter((wine) => normalizeLocation(wine.location)));
+  byId("map-count").textContent = `${wines.length} ${wines.length === 1 ? "vin cartographié" : "vins cartographiés"}`;
+  byId("map-content").hidden = wines.length === 0;
+  byId("map-empty").hidden = wines.length > 0;
+  byId("map-zoom-out").disabled = state.mapZoom <= 1;
+  byId("map-zoom-in").disabled = state.mapZoom >= 8;
+  byId("map-zoom-reset").disabled = state.mapZoom === 1;
+  if (!wines.length) {
+    byId("main-map").replaceChildren();
+    byId("map-list").replaceChildren();
+    return;
+  }
+  byId("main-map").replaceChildren(createWineMap(wines, {
+    zoom: state.mapZoom,
+    selectedId,
+    label: `${wines.length} vins placés sur la carte`
+  }));
+  byId("map-list").replaceChildren(...wines.map(createWineCard));
+}
+
+function setMapZoom(zoom) {
+  state.mapZoom = Math.min(8, Math.max(1, zoom));
+  renderMap(readRoute().id);
 }
 
 function showScanMode(mode) {
@@ -282,13 +330,8 @@ function continueScanManually() {
 }
 
 function clearFormErrors() {
-  const fields = {
-    name: byId("wine-name"),
-    vintage: byId("wine-vintage"),
-    tastedAt: byId("wine-tasted-at")
-  };
-  Object.entries(fields).forEach(([name, input]) => {
-    input.removeAttribute("aria-invalid");
+  Object.entries(FORM_FIELD_IDS).forEach(([name, id]) => {
+    byId(id).removeAttribute("aria-invalid");
     byId(`${name}-error`).textContent = "";
   });
 }
@@ -296,12 +339,42 @@ function clearFormErrors() {
 function showFormErrors(errors) {
   clearFormErrors();
   Object.entries(errors).forEach(([name, message]) => {
-    const input = byId(name === "name" ? "wine-name" : name === "vintage" ? "wine-vintage" : "wine-tasted-at");
+    const input = byId(FORM_FIELD_IDS[name]);
     input.setAttribute("aria-invalid", "true");
     byId(`${name}-error`).textContent = message;
   });
   const firstField = Object.keys(errors)[0];
-  if (firstField) byId(firstField === "name" ? "wine-name" : firstField === "vintage" ? "wine-vintage" : "wine-tasted-at").focus();
+  if (firstField) byId(FORM_FIELD_IDS[firstField]).focus();
+}
+
+function updateAromaSuggestions() {
+  const selected = normalizeAromas(byId("wine-aromas").value).map(normalizeSearch);
+  byId("aroma-suggestions").querySelectorAll("button").forEach((button) => {
+    button.setAttribute("aria-pressed", String(selected.includes(normalizeSearch(button.dataset.aroma))));
+  });
+}
+
+function toggleAroma(aroma) {
+  const input = byId("wine-aromas");
+  const aromas = normalizeAromas(input.value);
+  const index = aromas.findIndex((item) => normalizeSearch(item) === normalizeSearch(aroma));
+  if (index >= 0) aromas.splice(index, 1);
+  else if (aromas.length < 20) aromas.push(aroma);
+  input.value = aromas.join(", ");
+  updateAromaSuggestions();
+}
+
+function initAromaSuggestions() {
+  const container = byId("aroma-suggestions");
+  COMMON_AROMAS.forEach((aroma) => {
+    const button = element("button", "aroma-suggestion", aroma);
+    button.type = "button";
+    button.dataset.aroma = aroma;
+    button.setAttribute("aria-pressed", "false");
+    button.addEventListener("click", () => toggleAroma(aroma));
+    container.append(button);
+  });
+  updateAromaSuggestions();
 }
 
 function updateFormPhoto() {
@@ -321,6 +394,7 @@ function openForm(existing = null, prefill = null) {
   state.formExisting = existing;
   state.formPhoto = source.photo ?? null;
   state.formPhotoRequest += 1;
+  state.locationRequest += 1;
   byId("wine-id").value = existing?.id ?? "";
   byId("wine-name").value = source.name ?? "";
   byId("wine-vintage").value = source.vintage ?? "";
@@ -330,6 +404,15 @@ function openForm(existing = null, prefill = null) {
   byId("wine-region").value = source.region ?? "";
   byId("wine-country").value = source.country ?? "";
   byId("wine-tasted-at").value = source.tastedAt || localToday();
+  byId("wine-rating").value = source.rating ?? "";
+  byId("wine-aromas").value = Array.isArray(source.aromas) ? source.aromas.join(", ") : source.aromas ?? "";
+  byId("wine-taste-notes").value = source.tasteNotes ?? "";
+  byId("wine-location-label").value = source.location?.label ?? "";
+  byId("wine-latitude").value = source.location?.latitude ?? "";
+  byId("wine-longitude").value = source.location?.longitude ?? "";
+  byId("location-message").textContent = "";
+  byId("geolocate-button").disabled = false;
+  updateAromaSuggestions();
   byId("form-title").textContent = existing ? "Modifier ce vin" : prefill?.fromScan ? "Vérifier le vin scanné" : "Ajouter un vin";
   byId("form-eyebrow").textContent = existing ? "Mon répertoire" : prefill?.fromScan ? "Étiquette scannée" : "Nouvelle dégustation";
   byId("form-description").textContent = existing ? "Modifiez les informations puis enregistrez les changements." : prefill?.fromScan ? "Les informations détectées sont préremplies. Vérifiez-les et complétez les champs manquants." : "Renseignez les informations que vous connaissez. Seul le nom est obligatoire.";
@@ -363,6 +446,42 @@ async function handleFormPhoto(file) {
   }
 }
 
+async function geolocateWine() {
+  const message = byId("location-message");
+  if (!navigator.geolocation) {
+    message.textContent = "La géolocalisation n’est pas disponible dans ce navigateur. Saisissez les coordonnées manuellement.";
+    return;
+  }
+  const request = ++state.locationRequest;
+  const button = byId("geolocate-button");
+  button.disabled = true;
+  message.textContent = "Demande de votre position en cours…";
+  try {
+    const position = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 });
+    });
+    if (request !== state.locationRequest) return;
+    byId("wine-latitude").value = position.coords.latitude.toFixed(6);
+    byId("wine-longitude").value = position.coords.longitude.toFixed(6);
+    const label = byId("wine-location-label");
+    if (!label.value.trim()) label.value = [byId("wine-winemaker").value.trim(), byId("wine-region").value.trim()].filter(Boolean).join(" · ");
+    byId("wine-latitude").removeAttribute("aria-invalid");
+    byId("wine-longitude").removeAttribute("aria-invalid");
+    byId("location-error").textContent = "";
+    message.textContent = "Position ajoutée à la fiche. Vérifiez-la avant d’enregistrer.";
+  } catch (error) {
+    if (request !== state.locationRequest) return;
+    const messages = {
+      1: "Autorisation refusée. Vous pouvez saisir les coordonnées manuellement.",
+      2: "Position indisponible. Réessayez ou saisissez les coordonnées manuellement.",
+      3: "La demande de position a expiré. Réessayez ou saisissez les coordonnées manuellement."
+    };
+    message.textContent = messages[error.code] ?? "Impossible d’obtenir la position. Saisissez les coordonnées manuellement.";
+  } finally {
+    if (request === state.locationRequest) button.disabled = false;
+  }
+}
+
 async function handleFormSubmit(event) {
   event.preventDefault();
   const formData = {
@@ -374,6 +493,12 @@ async function handleFormSubmit(event) {
     region: byId("wine-region").value,
     country: byId("wine-country").value,
     tastedAt: byId("wine-tasted-at").value,
+    rating: byId("wine-rating").value,
+    aromas: byId("wine-aromas").value,
+    tasteNotes: byId("wine-taste-notes").value,
+    locationLabel: byId("wine-location-label").value,
+    latitude: byId("wine-latitude").value,
+    longitude: byId("wine-longitude").value,
     photo: state.formPhoto
   };
   const errors = validateWine(formData);
@@ -437,7 +562,43 @@ function renderDetail(wine) {
     grapesSection.append(element("p", "", "Cépages non renseignés."));
   }
   const tastingSection = element("section", "detail-section");
-  tastingSection.append(element("h2", "", "Dégustation"), element("p", "", formatDate(wine.tastedAt, true)));
+  const rating = wine.rating ? `${"★".repeat(wine.rating)}${"☆".repeat(5 - wine.rating)} · ${formatRating(wine.rating)}` : formatRating(wine.rating);
+  tastingSection.append(
+    element("h2", "", "Dégustation"),
+    element("p", "", formatDate(wine.tastedAt, true)),
+    element("p", "detail-rating", rating)
+  );
+  const aromaSection = element("section", "detail-section");
+  aromaSection.append(element("h2", "", "Arômes détectés"));
+  if (wine.aromas?.length) {
+    const list = element("ul", "grape-list aroma-list");
+    wine.aromas.forEach((aroma) => list.append(element("li", "", aroma)));
+    aromaSection.append(list);
+  } else {
+    aromaSection.append(element("p", "", "Aucun arôme renseigné."));
+  }
+  const tasteSection = element("section", "detail-section");
+  tasteSection.append(
+    element("h2", "", "Impression de goût"),
+    element("p", "taste-notes", wine.tasteNotes || "Aucun commentaire de dégustation.")
+  );
+  const location = normalizeLocation(wine.location);
+  let locationSection = null;
+  if (location) {
+    locationSection = element("section", "detail-section detail-location");
+    const label = location.label || [wine.winemaker, wine.region, wine.country].filter(Boolean).join(" · ") || "Lieu de dégustation";
+    const map = element("div", "detail-map");
+    map.append(createWineMap([wine], { interactive: false, label: `Carte de ${label}` }));
+    const mapLink = element("a", "detail-map-link", "Voir sur la carte");
+    mapLink.href = `#carte/${encodeURIComponent(wine.id)}`;
+    locationSection.append(
+      element("h2", "", "Lieu de dégustation"),
+      element("p", "detail-location-label", label),
+      map,
+      element("p", "detail-coordinates", `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`),
+      mapLink
+    );
+  }
   const actions = element("div", "detail-actions");
   const edit = element("a", "button button-secondary");
   edit.href = `#modifier/${encodeURIComponent(wine.id)}`;
@@ -447,7 +608,9 @@ function renderDetail(wine) {
   remove.append(icon("icon-trash"), document.createTextNode("Supprimer"));
   remove.addEventListener("click", () => removeWine(wine, remove));
   actions.append(edit, remove);
-  content.append(grapesSection, tastingSection, actions);
+  content.append(grapesSection, tastingSection, aromaSection, tasteSection);
+  if (locationSection) content.append(locationSection);
+  content.append(actions);
   card.append(photo, content);
   byId("wine-detail").replaceChildren(card);
 }
@@ -467,6 +630,11 @@ async function removeWine(wine, button) {
 }
 
 function bindEvents() {
+  byId("geolocate-button").addEventListener("click", geolocateWine);
+  byId("map-zoom-in").addEventListener("click", () => setMapZoom(state.mapZoom * 2));
+  byId("map-zoom-out").addEventListener("click", () => setMapZoom(state.mapZoom / 2));
+  byId("map-zoom-reset").addEventListener("click", () => setMapZoom(1));
+  byId("wine-aromas").addEventListener("input", updateAromaSuggestions);
   byId("search-input").addEventListener("input", (event) => {
     state.query = event.target.value;
     renderHistory();
@@ -499,10 +667,22 @@ function bindEvents() {
     updateFormPhoto();
   });
   byId("wine-form").addEventListener("input", (event) => {
-    const names = { "wine-name": "name", "wine-vintage": "vintage", "wine-tasted-at": "tastedAt" };
+    const names = {
+      "wine-name": "name",
+      "wine-vintage": "vintage",
+      "wine-tasted-at": "tastedAt",
+      "wine-rating": "rating",
+      "wine-latitude": "location",
+      "wine-longitude": "location"
+    };
     const name = names[event.target.id];
     if (name) {
-      event.target.removeAttribute("aria-invalid");
+      if (name === "location") {
+        byId("wine-latitude").removeAttribute("aria-invalid");
+        byId("wine-longitude").removeAttribute("aria-invalid");
+      } else {
+        event.target.removeAttribute("aria-invalid");
+      }
       byId(`${name}-error`).textContent = "";
     }
   });
@@ -512,6 +692,7 @@ function bindEvents() {
 
 async function init() {
   byId("wine-vintage").max = String(new Date().getFullYear() + 1);
+  initAromaSuggestions();
   bindEvents();
   if (!window.location.hash) window.history.replaceState(null, "", "#historique");
   if ("serviceWorker" in navigator) {

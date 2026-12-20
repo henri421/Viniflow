@@ -39,7 +39,15 @@ class StaticAssetTests(unittest.TestCase):
         app = (PUBLIC / "js" / "app.js").read_text(encoding="utf-8")
         references = set(re.findall(r'byId\("([^"]+)"\)', app))
         self.assertFalse(references - set(self.parser.ids), references - set(self.parser.ids))
-        self.assertTrue({"name-error", "vintage-error", "tastedAt-error"}.issubset(self.parser.ids))
+        self.assertTrue({"name-error", "vintage-error", "tastedAt-error", "rating-error", "location-error"}.issubset(self.parser.ids))
+
+    def test_javascript_imports_resolve(self):
+        for source_path in (PUBLIC / "js").glob("*.js"):
+            source = source_path.read_text(encoding="utf-8")
+            imports = re.findall(r'from\s+["\'](\.[^"\']+)["\']', source)
+            for reference in imports:
+                target = (source_path.parent / reference).resolve()
+                self.assertTrue(target.is_file(), f"{source_path.name}: {reference}")
 
     def test_local_html_resources_exist(self):
         for reference in self.parser.references:
@@ -61,6 +69,8 @@ class StaticAssetTests(unittest.TestCase):
         shell_block = re.search(r"const SHELL = \[(.*?)\];", worker, re.DOTALL).group(1)
         shell = re.findall(r'"([^"]+)"', shell_block)
         self.assertIn("/js/app.js", shell)
+        self.assertIn("/js/geo.js", shell)
+        self.assertIn("/js/map.js", shell)
         for reference in shell:
             path = PUBLIC / ("index.html" if reference == "/" else reference.lstrip("/"))
             self.assertTrue(path.is_file(), reference)

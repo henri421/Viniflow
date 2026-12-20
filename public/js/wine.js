@@ -7,6 +7,25 @@ export const WINE_TYPES = Object.freeze([
   { value: "other", label: "Autre" }
 ]);
 
+export const COMMON_AROMAS = Object.freeze([
+  "Fruits rouges",
+  "Fruits noirs",
+  "Agrumes",
+  "Fruits à noyau",
+  "Fruits exotiques",
+  "Fleurs blanches",
+  "Violette",
+  "Herbes aromatiques",
+  "Vanille",
+  "Bois toasté",
+  "Épices douces",
+  "Poivre",
+  "Miel",
+  "Minéral",
+  "Cacao",
+  "Cuir"
+]);
+
 const TYPE_VALUES = new Set(WINE_TYPES.map((type) => type.value));
 
 export function cleanText(value, maxLength = 160) {
@@ -14,9 +33,22 @@ export function cleanText(value, maxLength = 160) {
   return String(value).replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
+export function cleanMultilineText(value, maxLength = 2000) {
+  if (value === null || value === undefined) return "";
+  return String(value).replace(/\r\n?/g, "\n").split("\n").map((line) => line.trim()).join("\n").trim().slice(0, maxLength);
+}
+
+function normalizeTags(value, maxItems) {
+  const tags = Array.isArray(value) ? value : String(value ?? "").split(/[,;\n]/);
+  return [...new Set(tags.map((tag) => cleanText(tag, 80)).filter(Boolean))].slice(0, maxItems);
+}
+
 export function normalizeGrapes(value) {
-  const grapes = Array.isArray(value) ? value : String(value ?? "").split(/[,;\n]/);
-  return [...new Set(grapes.map((grape) => cleanText(grape, 80)).filter(Boolean))].slice(0, 12);
+  return normalizeTags(value, 12);
+}
+
+export function normalizeAromas(value) {
+  return normalizeTags(value, 20);
 }
 
 export function normalizeVintage(value, currentYear = new Date().getFullYear()) {
@@ -28,6 +60,29 @@ export function normalizeVintage(value, currentYear = new Date().getFullYear()) 
 export function normalizeWineType(value) {
   const normalized = cleanText(value, 30).toLowerCase();
   return TYPE_VALUES.has(normalized) ? normalized : null;
+}
+
+export function normalizeRating(value) {
+  if (value === "" || value === null || value === undefined) return null;
+  const rating = Number(value);
+  return Number.isInteger(rating) && rating >= 1 && rating <= 5 ? rating : null;
+}
+
+function isEmptyCoordinate(value) {
+  return value === null || value === undefined || (typeof value === "string" && !value.trim());
+}
+
+export function normalizeLocation(value) {
+  if (!value || typeof value !== "object") return null;
+  if (isEmptyCoordinate(value.latitude) || isEmptyCoordinate(value.longitude)) return null;
+  const latitude = Number(value.latitude);
+  const longitude = Number(value.longitude);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || latitude < -90 || latitude > 90 || longitude < -180 || longitude > 180) return null;
+  return {
+    latitude,
+    longitude,
+    label: cleanText(value.label ?? value.locationLabel)
+  };
 }
 
 export function isValidDateString(value) {
@@ -43,13 +98,21 @@ export function validateWine(wine, currentYear = new Date().getFullYear()) {
     errors.vintage = `Indiquez une année entre 1800 et ${currentYear + 1}.`;
   }
   if (wine.tastedAt && !isValidDateString(wine.tastedAt)) errors.tastedAt = "Indiquez une date valide.";
+  if (wine.rating !== "" && wine.rating !== null && wine.rating !== undefined && normalizeRating(wine.rating) === null) {
+    errors.rating = "Choisissez une note entre 1 et 5.";
+  }
+  const location = wine.location ?? { latitude: wine.latitude, longitude: wine.longitude, label: wine.locationLabel };
+  const hasCoordinates = [location?.latitude, location?.longitude].some((value) => !isEmptyCoordinate(value));
+  if (hasCoordinates && !normalizeLocation(location)) {
+    errors.location = "Renseignez une latitude (-90 à 90) et une longitude (-180 à 180) valides.";
+  }
   return errors;
 }
 
 export function wineFromForm(form, existing = null) {
   const now = new Date().toISOString();
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     id: existing?.id ?? crypto.randomUUID(),
     name: cleanText(form.name),
     vintage: normalizeVintage(form.vintage),
@@ -59,6 +122,10 @@ export function wineFromForm(form, existing = null) {
     country: cleanText(form.country),
     wineType: normalizeWineType(form.wineType),
     tastedAt: isValidDateString(form.tastedAt ?? "") ? form.tastedAt : "",
+    rating: normalizeRating(form.rating),
+    aromas: normalizeAromas(form.aromas),
+    tasteNotes: cleanMultilineText(form.tasteNotes),
+    location: normalizeLocation(form.location ?? { latitude: form.latitude, longitude: form.longitude, label: form.locationLabel }),
     photo: typeof form.photo === "string" && form.photo.startsWith("data:image/") ? form.photo : null,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now
@@ -81,7 +148,10 @@ export function filterAndSortWines(wines, query = "", type = "all") {
         wine.winemaker,
         wine.region,
         wine.country,
-        ...(wine.grapes ?? [])
+        wine.tasteNotes,
+        wine.location?.label,
+        ...(wine.grapes ?? []),
+        ...(wine.aromas ?? [])
       ].join(" "));
       return haystack.includes(normalizedQuery);
     })
@@ -99,4 +169,9 @@ export function getWineStats(wines) {
 
 export function wineTypeLabel(value) {
   return WINE_TYPES.find((type) => type.value === value)?.label ?? "Type non renseigné";
+}
+
+export function formatRating(value) {
+  const rating = normalizeRating(value);
+  return rating ? `${rating}/5` : "Non noté";
 }

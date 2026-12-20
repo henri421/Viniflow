@@ -2,9 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   filterAndSortWines,
+  formatRating,
   getWineStats,
   isValidDateString,
+  normalizeAromas,
   normalizeGrapes,
+  normalizeLocation,
+  normalizeRating,
   normalizeVintage,
   validateWine,
   wineFromForm,
@@ -45,6 +49,12 @@ test("wineFromForm conserve l’identité et la date de création lors d’une m
     country: "France",
     wineType: "red",
     tastedAt: "2026-01-02",
+    rating: "4",
+    aromas: "Fruits rouges, Vanille",
+    tasteNotes: "  Attaque souple\nLongue finale  ",
+    locationLabel: "Domaine Example",
+    latitude: "44.8378",
+    longitude: "-0.5792",
     photo: null
   }, existing);
   assert.equal(wine.id, "vin-1");
@@ -52,7 +62,35 @@ test("wineFromForm conserve l’identité et la date de création lors d’une m
   assert.equal(wine.name, "Château Example");
   assert.equal(wine.vintage, 2018);
   assert.deepEqual(wine.grapes, ["Cabernet Franc", "Merlot"]);
-  assert.equal(wine.schemaVersion, 1);
+  assert.equal(wine.rating, 4);
+  assert.deepEqual(wine.aromas, ["Fruits rouges", "Vanille"]);
+  assert.equal(wine.tasteNotes, "Attaque souple\nLongue finale");
+  assert.deepEqual(wine.location, { latitude: 44.8378, longitude: -0.5792, label: "Domaine Example" });
+  assert.equal(wine.schemaVersion, 2);
+});
+
+test("normalizeAromas et normalizeRating gardent des valeurs facultatives valides", () => {
+  assert.deepEqual(normalizeAromas("Vanille, Fruits rouges; Vanille"), ["Vanille", "Fruits rouges"]);
+  assert.deepEqual(normalizeAromas(null), []);
+  assert.equal(normalizeRating("5"), 5);
+  assert.equal(normalizeRating("0"), null);
+  assert.equal(normalizeRating("6"), null);
+  assert.equal(normalizeRating(""), null);
+  assert.equal(formatRating(4), "4/5");
+  assert.equal(formatRating(null), "Non noté");
+  assert.ok(validateWine({ name: "Test", rating: "8" }).rating);
+});
+
+test("normalizeLocation et validateWine contrôlent les coordonnées facultatives", () => {
+  assert.deepEqual(normalizeLocation({ latitude: "0", longitude: "0", label: "  Null Island  " }), { latitude: 0, longitude: 0, label: "Null Island" });
+  assert.equal(normalizeLocation({ latitude: "91", longitude: "0" }), null);
+  assert.equal(normalizeLocation({ latitude: "45", longitude: "181" }), null);
+  assert.equal(normalizeLocation({ latitude: "45", longitude: "" }), null);
+  assert.equal(normalizeLocation({ latitude: " ", longitude: " " }), null);
+  assert.equal(normalizeLocation(null), null);
+  assert.ok(validateWine({ name: "Test", latitude: "45", longitude: "" }).location);
+  assert.ok(validateWine({ name: "Test", latitude: "-91", longitude: "0" }).location);
+  assert.deepEqual(validateWine({ name: "Test", latitude: "45", longitude: "2" }), {});
 });
 
 test("filterAndSortWines recherche sans tenir compte des accents et trie par dégustation", () => {
@@ -64,6 +102,15 @@ test("filterAndSortWines recherche sans tenir compte des accents et trie par dé
   assert.deepEqual(filterAndSortWines(wines, "cote").map((wine) => wine.id), ["2"]);
   assert.deepEqual(filterAndSortWines(wines, "", "red").map((wine) => wine.id), ["2", "1"]);
   assert.deepEqual(filterAndSortWines(wines, "chenin").map((wine) => wine.id), ["3"]);
+});
+
+test("filterAndSortWines retrouve les arômes et les commentaires de goût", () => {
+  const wines = [
+    { id: "1", name: "Vin A", aromas: ["Fruits rouges"], tasteNotes: "Longue finale", createdAt: "2026-01-01" },
+    { id: "2", name: "Vin B", aromas: ["Agrumes"], tasteNotes: "Attaque vive", createdAt: "2026-01-01" }
+  ];
+  assert.deepEqual(filterAndSortWines(wines, "fruits rouges").map((wine) => wine.id), ["1"]);
+  assert.deepEqual(filterAndSortWines(wines, "longue").map((wine) => wine.id), ["1"]);
 });
 
 test("getWineStats compte les régions et cépages distincts", () => {

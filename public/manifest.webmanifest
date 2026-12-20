@@ -46,6 +46,11 @@
       "name": "Ajouter un vin",
       "url": "/#nouveau",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Voir la carte",
+      "url": "/#carte",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }

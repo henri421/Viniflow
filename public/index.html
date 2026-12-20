@@ -22,6 +22,9 @@
       <symbol id="icon-history" viewBox="0 0 24 24">
         <path d="M4 5v5h5M4.8 10a8 8 0 1 1 .7 7M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
+      <symbol id="icon-map" viewBox="0 0 24 24">
+        <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3V6Zm6-3v15m6-12v15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
       <symbol id="icon-arrow" viewBox="0 0 24 24">
         <path d="m14 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
       </symbol>
@@ -150,6 +153,32 @@
         <div class="manual-alternative"><span>Vous préférez saisir les informations ?</span><a href="#nouveau">Remplir la fiche manuellement</a></div>
       </section>
 
+      <section id="map-view" class="view map-view" aria-labelledby="map-title" hidden>
+        <div class="page-heading">
+          <p class="eyebrow">Mes terroirs</p>
+          <h1 id="map-title">Mes vins sur la carte</h1>
+          <p>Retrouvez les domaines que vous avez goûtés. La carte simplifiée est intégrée à Viniflow et fonctionne hors ligne.</p>
+        </div>
+        <div class="map-summary"><span id="map-count">0 vin cartographié</span><a href="#nouveau">Ajouter un vin</a></div>
+        <div id="map-content" class="map-content" hidden>
+          <div class="map-panel">
+            <div class="map-controls" aria-label="Contrôles de la carte">
+              <button id="map-zoom-out" class="button button-small button-secondary" type="button" aria-label="Dézoomer">−</button>
+              <button id="map-zoom-reset" class="button button-small button-secondary" type="button">Recentrer</button>
+              <button id="map-zoom-in" class="button button-small button-secondary" type="button" aria-label="Zoomer">+</button>
+            </div>
+            <div id="main-map" class="wine-map"></div>
+          </div>
+          <div id="map-list" class="wine-list map-list"></div>
+        </div>
+        <div id="map-empty" class="empty-state" hidden>
+          <svg class="empty-icon" aria-hidden="true"><use href="#icon-map"></use></svg>
+          <h2>Aucun vin cartographié pour le moment</h2>
+          <p>Ajoutez les coordonnées d’un domaine dans sa fiche, ou utilisez votre position lors d’une visite.</p>
+          <a class="button button-primary" href="#historique">Choisir un vin dans l’historique</a>
+        </div>
+      </section>
+
       <section id="form-view" class="view form-view" aria-labelledby="form-title" hidden>
         <a id="form-back" class="back-link" href="#historique"><svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>Annuler</a>
         <div class="page-heading">
@@ -196,6 +225,29 @@
             <legend>La dégustation</legend>
             <label class="field date-field"><span>Date de dégustation</span><input id="wine-tasted-at" name="tastedAt" type="date"><small id="tastedAt-error" class="field-error"></small></label>
           </fieldset>
+
+          <fieldset class="form-section">
+            <legend>Vos sensations</legend>
+            <div class="form-grid">
+              <label class="field"><span>Note globale</span><select id="wine-rating" name="rating"><option value="">Non noté</option><option value="1">1/5 — Décevant</option><option value="2">2/5 — Correct</option><option value="3">3/5 — Bien</option><option value="4">4/5 — Très bien</option><option value="5">5/5 — Excellent</option></select><small id="rating-error" class="field-error"></small></label>
+              <label class="field field-full"><span>Arômes détectés</span><input id="wine-aromas" name="aromas" maxlength="500" autocomplete="off" placeholder="Ex. Fruits rouges, vanille, poivre"><small class="field-hint">Saisissez vos arômes ou utilisez les suggestions ci-dessous.</small></label>
+            </div>
+            <div id="aroma-suggestions" class="aroma-suggestions" aria-label="Suggestions d’arômes"></div>
+            <label class="field taste-notes-field"><span>Votre impression de goût</span><textarea id="wine-taste-notes" name="tasteNotes" rows="4" maxlength="2000" placeholder="Attaque, équilibre, tanins, longueur, impression générale…"></textarea><small class="field-hint">Ces notes sont personnelles et ne sont jamais déduites de l’étiquette.</small></label>
+          </fieldset>
+
+          <fieldset class="form-section">
+            <legend>Le lieu sur la carte</legend>
+            <p class="field-hint location-intro">Facultatif : ajoutez les coordonnées du domaine ou du lieu de dégustation. Elles restent uniquement sur cet appareil.</p>
+            <div class="form-grid">
+              <label class="field field-full"><span>Nom du lieu</span><input id="wine-location-label" name="locationLabel" maxlength="160" autocomplete="off" placeholder="Ex. Domaine, ville ou propriété"></label>
+              <label class="field"><span>Latitude</span><input id="wine-latitude" name="latitude" type="number" inputmode="decimal" min="-90" max="90" step="any" placeholder="44.8378"></label>
+              <label class="field"><span>Longitude</span><input id="wine-longitude" name="longitude" type="number" inputmode="decimal" min="-180" max="180" step="any" placeholder="-0.5792"></label>
+            </div>
+            <button id="geolocate-button" class="button button-secondary location-button" type="button"><svg class="icon" aria-hidden="true"><use href="#icon-map"></use></svg>Utiliser ma position</button>
+            <small id="location-error" class="field-error"></small>
+            <p id="location-message" class="field-hint" role="status" aria-live="polite"></p>
+          </fieldset>
           <p id="form-message" class="form-message" role="alert"></p>
           <div class="form-submit"><button id="save-button" class="button button-primary" type="submit">Enregistrer dans mon répertoire</button></div>
         </form>
@@ -209,6 +261,7 @@
 
     <nav class="bottom-nav" aria-label="Navigation principale">
       <a href="#historique" data-nav="historique"><svg class="icon" aria-hidden="true"><use href="#icon-history"></use></svg><span>Historique</span></a>
+      <a href="#carte" data-nav="carte"><svg class="icon" aria-hidden="true"><use href="#icon-map"></use></svg><span>Carte</span></a>
       <a href="#scanner" data-nav="scanner" class="nav-scan"><span class="nav-scan-icon"><svg class="icon" aria-hidden="true"><use href="#icon-scan"></use></svg></span><span>Scanner</span></a>
       <a href="#nouveau" data-nav="nouveau"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg><span>Ajouter</span></a>
     </nav>
