@@ -47,7 +47,7 @@ Sans configuration supplémentaire, la saisie manuelle, la photo, les notes, la 
 
 Le workflow `.github/workflows/pages.yml` lance les tests puis publie le dossier `public/` à chaque mise à jour de `main`. Dans **Settings → Pages**, la source doit être **GitHub Actions**. L’adresse est `https://henri421.github.io/Viniflow/`.
 
-Cette version est statique : la reconnaissance d’étiquette n’y est pas disponible. Les fiches restent dans le navigateur, dans un stockage distinct de celui de la version locale (utiliser l’export puis l’import pour les transférer). Toutes les pages de `henri421.github.io` partagent la même origine et peuvent donc techniquement accéder à ce stockage.
+Cette version est statique : la reconnaissance d’étiquette n’y est pas disponible. À la place, on peut coller dans la fiche le texte reconnu par le téléphone (Google Lens, Texte en direct) ; seuls les champs vides sont remplis. Les fiches restent dans le navigateur, dans un stockage distinct de celui de la version locale (utiliser l’export puis l’import pour les transférer). Toutes les pages de `henri421.github.io` partagent la même origine et peuvent donc techniquement accéder à ce stockage.
 
 ## Activer la reconnaissance d’étiquette
 

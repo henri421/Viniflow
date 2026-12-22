@@ -2,6 +2,7 @@ import { deleteWine, listWines, saveWine, saveWines } from "./db.js";
 import { BackupError, MAX_BACKUP_BYTES, mergeWines, parseBackup, serializeBackup } from "./backup.js";
 import { analyzeLabel, optimizeImage } from "./scanner.js";
 import { createWineMap } from "./map.js";
+import { parseLabelText } from "./label.js";
 import {
   COMMON_AROMAS,
   filterAndSortWines,
@@ -424,9 +425,35 @@ function openForm(existing = null, prefill = null) {
   byId("save-button").textContent = existing ? "Enregistrer les modifications" : "Enregistrer dans mon répertoire";
   byId("form-ocr-details").hidden = !prefill?.ocrText;
   byId("form-ocr-text").textContent = prefill?.ocrText ?? "";
+  byId("label-text").value = "";
+  byId("label-message").textContent = "";
+  byId("label-paste").open = !OCR_AVAILABLE && !existing;
   clearFormErrors();
   setMessage(byId("form-message"));
   updateFormPhoto();
+}
+
+function applyLabelText() {
+  const fields = parseLabelText(byId("label-text").value);
+  const targets = {
+    name: ["wine-name", "nom"],
+    vintage: ["wine-vintage", "année"],
+    wineType: ["wine-type", "type"],
+    grapes: ["wine-grapes", "cépages"],
+    winemaker: ["wine-winemaker", "vigneron"],
+    region: ["wine-region", "région"],
+    country: ["wine-country", "pays"]
+  };
+  const filled = [];
+  for (const [key, [id, label]] of Object.entries(targets)) {
+    const input = byId(id);
+    if (!fields[key] || input.value.trim()) continue;
+    input.value = fields[key];
+    filled.push(label);
+  }
+  byId("label-message").textContent = filled.length
+    ? `Champs remplis : ${filled.join(", ")}. Vérifiez-les et complétez le reste.`
+    : "Aucun champ vide n’a pu être rempli avec ce texte. Complétez la fiche à la main.";
 }
 
 async function handleFormPhoto(file) {
@@ -724,6 +751,7 @@ function bindEvents() {
     event.target.value = "";
   });
   byId("analyze-button").addEventListener("click", analyzeScan);
+  byId("label-apply").addEventListener("click", applyLabelText);
   if (!OCR_AVAILABLE) {
     byId("analyze-button").hidden = true;
     byId("scan-manual-button").textContent = "Continuer avec cette photo";

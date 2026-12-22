@@ -206,6 +206,13 @@
           <summary>Voir le texte détecté sur l’étiquette</summary>
           <pre id="form-ocr-text"></pre>
         </details>
+        <details id="label-paste" class="ocr-details form-ocr-details label-paste">
+          <summary>Coller le texte de l’étiquette</summary>
+          <p class="field-hint">Reconnaissez le texte avec votre téléphone (Google Lens ou Texte en direct), copiez-le puis collez-le ici. Seuls les champs vides sont remplis. Répétez pour la contre-étiquette.</p>
+          <label class="field"><span class="sr-only">Texte de l’étiquette</span><textarea id="label-text" rows="5" maxlength="4000"></textarea></label>
+          <button id="label-apply" class="button button-secondary" type="button">Remplir les champs vides</button>
+          <p id="label-message" class="field-hint" role="status" aria-live="polite"></p>
+        </details>
         <form id="wine-form" novalidate>
           <input id="wine-id" type="hidden">
           <fieldset class="form-section">

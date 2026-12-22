@@ -903,6 +903,11 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+.label-paste .button,
+.label-paste .field-hint {
+  margin: 0.6rem 0;
+}
+
 .form-ocr-details {
   margin: -0.5rem 0 1.25rem;
   padding: 0 1rem;
