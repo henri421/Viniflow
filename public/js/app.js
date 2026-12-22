@@ -2,6 +2,7 @@ import { deleteWine, listWines, saveWine, saveWines } from "./db.js";
 import { BackupError, MAX_BACKUP_BYTES, mergeWines, parseBackup, serializeBackup } from "./backup.js";
 import { analyzeLabel, optimizeImage } from "./scanner.js";
 import { createWineMap } from "./map.js";
+import { analyzeWithKey } from "./mistral.js";
 import { findAppellationLocation, parseLabelText } from "./label.js";
 import {
   COMMON_AROMAS,
@@ -18,7 +19,11 @@ import {
 
 const byId = (id) => document.getElementById(id);
 // GitHub Pages ne sert que des fichiers statiques : la route /api/scan n’y existe pas.
-const OCR_AVAILABLE = !window.location.hostname.endsWith(".github.io");
+// En ligne, la reconnaissance exige la clé Mistral personnelle enregistrée sur l’appareil.
+const ONLINE = window.location.hostname.endsWith(".github.io");
+const KEY_STORAGE = "viniflow-mistral-key";
+const apiKey = () => (ONLINE ? localStorage.getItem(KEY_STORAGE) ?? "" : "");
+const ocrAvailable = () => !ONLINE || Boolean(apiKey());
 const views = {
   historique: byId("history-view"),
   carte: byId("map-view"),
@@ -288,7 +293,7 @@ async function handleScanFile(file) {
     const optimized = await optimizeImage(file);
     if (request !== state.scanRequest) return;
     state.scanImage = optimized;
-    if (!OCR_AVAILABLE) {
+    if (!ocrAvailable()) {
       // Sans reconnaissance, il n’y a rien à analyser : la photo rejoint directement la fiche.
       showToast("Photo ajoutée à la fiche.");
       continueScanManually();
@@ -298,6 +303,7 @@ async function handleScanFile(file) {
     byId("scan-manual-button").hidden = false;
     setMessage(byId("scan-message"), "Photo prête. Lancez l’analyse ou continuez sans OCR.");
     showScanMode("preview");
+    analyzeScan(); // La photo suffit : l’analyse démarre sans autre appui.
   } catch (error) {
     if (request !== state.scanRequest) return;
     state.scanImage = null;
@@ -307,7 +313,7 @@ async function handleScanFile(file) {
 }
 
 async function analyzeScan() {
-  if (!OCR_AVAILABLE || !state.scanImage) return;
+  if (!ocrAvailable() || !state.scanImage) return;
   const request = ++state.scanRequest;
   byId("scan-loading-title").textContent = "Lecture de l’étiquette…";
   byId("scan-loading-text").textContent = "La reconnaissance peut prendre quelques secondes.";
@@ -316,7 +322,7 @@ async function analyzeScan() {
   setMessage(byId("scan-message"));
   showScanMode("loading");
   try {
-    const payload = await analyzeLabel(state.scanImage);
+    const payload = ONLINE ? await analyzeWithKey(state.scanImage, apiKey()) : await analyzeLabel(state.scanImage);
     if (request !== state.scanRequest) return;
     state.prefill = {
       ...payload.fields,
@@ -332,7 +338,28 @@ async function analyzeScan() {
     byId("scan-manual-button").hidden = false;
     setMessage(byId("scan-message"), `${error.message} Vous pouvez réessayer ou continuer manuellement.`, "error");
     showScanMode("preview");
+    byId("scan-manual-button").scrollIntoView({ block: "center" });
   }
+}
+
+function updateKeySettings() {
+  if (!ONLINE) return;
+  const active = Boolean(apiKey());
+  byId("key-settings").hidden = false;
+  byId("key-summary").textContent = active ? "Reconnaissance activée (gérer la clé)" : "Activer la reconnaissance automatique";
+  byId("remove-key").hidden = !active;
+  byId("scanner-intro").textContent = active
+    ? "Photographiez l’étiquette : la fiche est préremplie par Mistral. Vérifiez avant d’enregistrer."
+    : "Sans clé Mistral, la photo est jointe à une fiche à compléter. Activez la reconnaissance ci-dessous.";
+}
+
+function saveKey(value) {
+  if (value) localStorage.setItem(KEY_STORAGE, value);
+  else localStorage.removeItem(KEY_STORAGE);
+  byId("api-key").value = "";
+  byId("key-settings").open = false;
+  updateKeySettings();
+  showToast(value ? "Clé enregistrée sur cet appareil." : "Clé supprimée de cet appareil.");
 }
 
 function continueScanManually() {
@@ -436,7 +463,7 @@ function openForm(existing = null, prefill = null) {
   placeFromName();
   byId("label-text").value = "";
   byId("label-message").textContent = "";
-  byId("label-paste").open = !OCR_AVAILABLE && !existing;
+  byId("label-paste").open = !ocrAvailable() && !existing;
   clearFormErrors();
   setMessage(byId("form-message"));
   updateFormPhoto();
@@ -776,9 +803,12 @@ function bindEvents() {
   byId("analyze-button").addEventListener("click", analyzeScan);
   byId("wine-name").addEventListener("change", placeFromName);
   byId("label-apply").addEventListener("click", applyLabelText);
-  if (!OCR_AVAILABLE) {
-    byId("scanner-intro").textContent = "Photographiez l’étiquette, puis complétez la fiche à la main. La reconnaissance automatique n’est pas disponible dans la version en ligne.";
-  }
+  byId("save-key").addEventListener("click", () => {
+    const value = byId("api-key").value.trim();
+    if (value) saveKey(value);
+  });
+  byId("remove-key").addEventListener("click", () => saveKey(""));
+  updateKeySettings();
   byId("retake-button").addEventListener("click", resetScanner);
   byId("scan-manual-button").addEventListener("click", continueScanManually);
   byId("wine-form").addEventListener("submit", handleFormSubmit);
