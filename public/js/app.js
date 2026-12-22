@@ -288,9 +288,15 @@ async function handleScanFile(file) {
     const optimized = await optimizeImage(file);
     if (request !== state.scanRequest) return;
     state.scanImage = optimized;
+    if (!OCR_AVAILABLE) {
+      // Sans reconnaissance, il n’y a rien à analyser : la photo rejoint directement la fiche.
+      showToast("Photo ajoutée à la fiche.");
+      continueScanManually();
+      return;
+    }
     byId("scan-image").src = optimized;
     byId("scan-manual-button").hidden = false;
-    setMessage(byId("scan-message"), OCR_AVAILABLE ? "Photo prête. Lancez l’analyse ou continuez sans OCR." : "Photo prête. La reconnaissance d’étiquette n’est pas disponible dans la version en ligne.");
+    setMessage(byId("scan-message"), "Photo prête. Lancez l’analyse ou continuez sans OCR.");
     showScanMode("preview");
   } catch (error) {
     if (request !== state.scanRequest) return;
@@ -771,8 +777,6 @@ function bindEvents() {
   byId("wine-name").addEventListener("change", placeFromName);
   byId("label-apply").addEventListener("click", applyLabelText);
   if (!OCR_AVAILABLE) {
-    byId("analyze-button").hidden = true;
-    byId("scan-manual-button").textContent = "Continuer avec cette photo";
     byId("scanner-intro").textContent = "Photographiez l’étiquette, puis complétez la fiche à la main. La reconnaissance automatique n’est pas disponible dans la version en ligne.";
   }
   byId("retake-button").addEventListener("click", resetScanner);

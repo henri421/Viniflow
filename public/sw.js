@@ -1,4 +1,4 @@
-const CACHE = "viniflow-shell-v8";
+const CACHE = "viniflow-shell-v9";
 const SHELL = [
   "./",
   "./index.html",
