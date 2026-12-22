@@ -19,7 +19,9 @@ Viniflow est une PWA mobile pour scanner ses étiquettes de vin, constituer un r
 
 Les fiches, les photos, les notes et les coordonnées restent dans le stockage du navigateur. Elles ne sont ni synchronisées ni envoyées à un serveur de sauvegarde. Effacer les données du site dans le navigateur efface également l’historique : pense donc à exporter régulièrement une sauvegarde.
 
-La carte utilise un fond mondial simplifié intégré à l’application : aucun fond de carte ni service de cartographie externe n’est appelé. La géolocalisation n’est demandée qu’après un appui explicite sur « Utiliser ma position » et sa position n’est transmise à aucun tiers par Viniflow.
+La carte utilise un fond mondial simplifié, complété en Europe par les frontières Natural Earth et des villes repères, le tout intégré à l’application : aucun fond de carte ni service de cartographie externe n’est appelé. La géolocalisation n’est demandée qu’après un appui explicite sur « Utiliser ma position » et sa position n’est transmise à aucun tiers par Viniflow.
+
+Quand le nom d’un vin contient une appellation connue (liste intégrée dans `public/js/label.js`), la fiche propose une position approximative de cette appellation, sans appel à un service externe. Cette position reste modifiable et ne remplace jamais une position saisie.
 
 ## Sauvegarder et restaurer
 
@@ -42,6 +44,12 @@ python3 server.py
 Ouvrir `http://127.0.0.1:8000`. Le serveur fourni écoute volontairement uniquement sur `127.0.0.1`.
 
 Sans configuration supplémentaire, la saisie manuelle, la photo, les notes, la carte, les sauvegardes et l’historique fonctionnent. Pour utiliser l’appareil photo ou la géolocalisation sur un téléphone, l’application doit être servie depuis un contexte sécurisé HTTPS ; `localhost` est accepté pour les tests sur ordinateur.
+
+## Version en ligne (GitHub Pages)
+
+Le workflow `.github/workflows/pages.yml` lance les tests puis publie le dossier `public/` à chaque mise à jour de `main`. Dans **Settings → Pages**, la source doit être **GitHub Actions**. L’adresse est `https://henri421.github.io/Viniflow/`.
+
+Cette version est statique : la reconnaissance d’étiquette n’y est pas disponible. À la place, on peut coller dans la fiche le texte reconnu par le téléphone (Google Lens, Texte en direct) ; seuls les champs vides sont remplis. Les fiches restent dans le navigateur, dans un stockage distinct de celui de la version locale (utiliser l’export puis l’import pour les transférer). Toutes les pages de `henri421.github.io` partagent la même origine et peuvent donc techniquement accéder à ce stockage.
 
 ## Activer la reconnaissance d’étiquette
 

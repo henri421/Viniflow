@@ -51,29 +51,32 @@ class StaticAssetTests(unittest.TestCase):
 
     def test_local_html_resources_exist(self):
         for reference in self.parser.references:
-            if not reference.startswith("/") or reference.startswith("//"):
+            if reference.startswith("#"):
                 continue
-            path = PUBLIC / ("index.html" if reference == "/" else reference.lstrip("/"))
+            self.assertTrue(reference.startswith("./"), reference)
+            path = PUBLIC / reference[2:]
             self.assertTrue(path.is_file(), reference)
 
     def test_manifest_icons_and_shortcuts_exist(self):
         manifest = json.loads((PUBLIC / "manifest.webmanifest").read_text(encoding="utf-8"))
         self.assertEqual(manifest["display"], "standalone")
         for icon in manifest["icons"]:
-            self.assertTrue((PUBLIC / icon["src"].lstrip("/")).is_file(), icon["src"])
+            self.assertTrue(icon["src"].startswith("./"), icon["src"])
+            self.assertTrue((PUBLIC / icon["src"][2:]).is_file(), icon["src"])
         for shortcut in manifest["shortcuts"]:
-            self.assertTrue(shortcut["url"].startswith("/#"))
+            self.assertTrue(shortcut["url"].startswith("./#"))
 
     def test_service_worker_shell_is_complete_and_excludes_api(self):
         worker = (PUBLIC / "sw.js").read_text(encoding="utf-8")
         shell_block = re.search(r"const SHELL = \[(.*?)\];", worker, re.DOTALL).group(1)
         shell = re.findall(r'"([^"]+)"', shell_block)
-        self.assertIn("/js/app.js", shell)
-        self.assertIn("/js/backup.js", shell)
-        self.assertIn("/js/geo.js", shell)
-        self.assertIn("/js/map.js", shell)
+        self.assertIn("./js/app.js", shell)
+        self.assertIn("./js/backup.js", shell)
+        self.assertIn("./js/geo.js", shell)
+        self.assertIn("./js/map.js", shell)
         for reference in shell:
-            path = PUBLIC / ("index.html" if reference == "/" else reference.lstrip("/"))
+            self.assertTrue(reference.startswith("./"), reference)
+            path = PUBLIC / (reference[2:] or "index.html")
             self.assertTrue(path.is_file(), reference)
         self.assertIn('url.pathname.startsWith("/api/")', worker)
 

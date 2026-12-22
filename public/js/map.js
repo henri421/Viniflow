@@ -1,4 +1,5 @@
 import { getMapViewBox, MAP_HEIGHT, MAP_WIDTH, projectLocation } from "./geo.js";
+import { EUROPE } from "./europe.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CONTINENTS = [
@@ -11,6 +12,12 @@ const CONTINENTS = [
   [[47, -13], [50, -16], [49, -25], [45, -24], [44, -18]],
   [[130, 31], [136, 34], [142, 43], [145, 44], [141, 35], [135, 33]],
   [[166, -35], [174, -36], [178, -42], [172, -47], [166, -45]]
+];
+
+const CITIES = [
+  ["Paris", 2.35, 48.86], ["Reims", 4.03, 49.26], ["Luxembourg", 6.13, 49.61], ["Strasbourg", 7.75, 48.58],
+  ["Dijon", 5.04, 47.32], ["Tours", 0.69, 47.39], ["Lyon", 4.84, 45.76], ["Bordeaux", -0.58, 44.84],
+  ["Avignon", 4.81, 43.95], ["Toulouse", 1.44, 43.6], ["Turin", 7.69, 45.07], ["Florence", 11.26, 43.77]
 ];
 
 function svgElement(tag, attributes = {}) {
@@ -38,6 +45,27 @@ function addGrid(svg) {
   svg.append(grid);
 }
 
+function addEurope(svg, viewBox) {
+  const europe = svgElement("g", { class: "map-land", "aria-hidden": "true" });
+  const northWest = projectLocation({ longitude: -12, latitude: 62 });
+  const southEast = projectLocation({ longitude: 32, latitude: 36 });
+  europe.append(svgElement("rect", { class: "map-ocean", x: northWest.x, y: northWest.y, width: southEast.x - northWest.x, height: southEast.y - northWest.y }));
+  EUROPE.forEach((ring) => {
+    const points = projectedPoints(ring).map((point) => `${point.x},${point.y}`).join(" ");
+    europe.append(svgElement("polygon", { points, "vector-effect": "non-scaling-stroke" }));
+  });
+  // Villes repères : affichées seulement quand la vue est assez rapprochée pour rester lisible.
+  if (viewBox.width <= 100) {
+    projectedPoints(CITIES.map(([, longitude, latitude]) => [longitude, latitude])).forEach((point, index) => {
+      europe.append(svgElement("circle", { class: "map-city", cx: point.x, cy: point.y, r: viewBox.width * 0.005 }));
+      const label = svgElement("text", { class: "map-city-label", x: point.x + viewBox.width * 0.01, y: point.y, "font-size": viewBox.width * 0.03 });
+      label.textContent = CITIES[index][0];
+      europe.append(label);
+    });
+  }
+  svg.append(europe);
+}
+
 function addLand(svg) {
   const land = svgElement("g", { class: "map-land", "aria-hidden": "true" });
   CONTINENTS.forEach((continent) => {
@@ -59,6 +87,7 @@ export function createWineMap(wines, options = {}) {
   svg.append(svgElement("rect", { class: "map-ocean", x: 0, y: 0, width: MAP_WIDTH, height: MAP_HEIGHT }));
   addGrid(svg);
   addLand(svg);
+  addEurope(svg, viewBox);
   const markers = svgElement("g", { class: "map-markers" });
   const radius = viewBox.width * 0.012;
   wines.forEach((wine) => {

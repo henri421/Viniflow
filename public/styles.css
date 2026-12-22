@@ -903,6 +903,11 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+.label-paste .button,
+.label-paste .field-hint {
+  margin: 0.6rem 0;
+}
+
 .form-ocr-details {
   margin: -0.5rem 0 1.25rem;
   padding: 0 1rem;
@@ -1379,4 +1384,13 @@ h2 {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.map-city {
+  fill: #7a6a62;
+}
+
+.map-city-label {
+  fill: #5c4f49;
+  dominant-baseline: middle;
 }

@@ -2,6 +2,7 @@ import { deleteWine, listWines, saveWine, saveWines } from "./db.js";
 import { BackupError, MAX_BACKUP_BYTES, mergeWines, parseBackup, serializeBackup } from "./backup.js";
 import { analyzeLabel, optimizeImage } from "./scanner.js";
 import { createWineMap } from "./map.js";
+import { findAppellationLocation, parseLabelText } from "./label.js";
 import {
   COMMON_AROMAS,
   filterAndSortWines,
@@ -16,6 +17,8 @@ import {
 } from "./wine.js";
 
 const byId = (id) => document.getElementById(id);
+// GitHub Pages ne sert que des fichiers statiques : la route /api/scan n’y existe pas.
+const OCR_AVAILABLE = !window.location.hostname.endsWith(".github.io");
 const views = {
   historique: byId("history-view"),
   carte: byId("map-view"),
@@ -35,6 +38,7 @@ const state = {
   formPhotoRequest: 0,
   locationRequest: 0,
   prefill: null,
+  autoLocation: null,
   scanImage: null,
   scanRequest: 0,
   mapZoom: 1,
@@ -286,7 +290,7 @@ async function handleScanFile(file) {
     state.scanImage = optimized;
     byId("scan-image").src = optimized;
     byId("scan-manual-button").hidden = false;
-    setMessage(byId("scan-message"), "Photo prête. Lancez l’analyse ou continuez sans OCR.");
+    setMessage(byId("scan-message"), OCR_AVAILABLE ? "Photo prête. Lancez l’analyse ou continuez sans OCR." : "Photo prête. La reconnaissance d’étiquette n’est pas disponible dans la version en ligne.");
     showScanMode("preview");
   } catch (error) {
     if (request !== state.scanRequest) return;
@@ -297,7 +301,7 @@ async function handleScanFile(file) {
 }
 
 async function analyzeScan() {
-  if (!state.scanImage) return;
+  if (!OCR_AVAILABLE || !state.scanImage) return;
   const request = ++state.scanRequest;
   byId("scan-loading-title").textContent = "Lecture de l’étiquette…";
   byId("scan-loading-text").textContent = "La reconnaissance peut prendre quelques secondes.";
@@ -422,9 +426,51 @@ function openForm(existing = null, prefill = null) {
   byId("save-button").textContent = existing ? "Enregistrer les modifications" : "Enregistrer dans mon répertoire";
   byId("form-ocr-details").hidden = !prefill?.ocrText;
   byId("form-ocr-text").textContent = prefill?.ocrText ?? "";
+  state.autoLocation = null;
+  placeFromName();
+  byId("label-text").value = "";
+  byId("label-message").textContent = "";
+  byId("label-paste").open = !OCR_AVAILABLE && !existing;
   clearFormErrors();
   setMessage(byId("form-message"));
   updateFormPhoto();
+}
+
+function placeFromName() {
+  const inputs = [byId("wine-location-label"), byId("wine-latitude"), byId("wine-longitude")];
+  const current = inputs.map((input) => input.value).join("|");
+  // Une position saisie à la main ou par géolocalisation n’est jamais remplacée.
+  if (current !== "||" && current !== state.autoLocation) return false;
+  const location = findAppellationLocation(byId("wine-name").value);
+  const values = location ? [location.label, String(location.latitude), String(location.longitude)] : ["", "", ""];
+  inputs.forEach((input, index) => { input.value = values[index]; });
+  state.autoLocation = location ? inputs.map((input) => input.value).join("|") : null;
+  byId("location-message").textContent = location ? "Position placée d’après l’appellation. Vous pouvez la modifier." : "";
+  return Boolean(location);
+}
+
+function applyLabelText() {
+  const fields = parseLabelText(byId("label-text").value);
+  const targets = {
+    name: ["wine-name", "nom"],
+    vintage: ["wine-vintage", "année"],
+    wineType: ["wine-type", "type"],
+    grapes: ["wine-grapes", "cépages"],
+    winemaker: ["wine-winemaker", "vigneron"],
+    region: ["wine-region", "région"],
+    country: ["wine-country", "pays"]
+  };
+  const filled = [];
+  for (const [key, [id, label]] of Object.entries(targets)) {
+    const input = byId(id);
+    if (!fields[key] || input.value.trim()) continue;
+    input.value = fields[key];
+    filled.push(label);
+  }
+  if (placeFromName()) filled.push("position sur la carte");
+  byId("label-message").textContent = filled.length
+    ? `Champs remplis : ${filled.join(", ")}. Vérifiez-les et complétez le reste.`
+    : "Aucun champ vide n’a pu être rempli avec ce texte. Complétez la fiche à la main.";
 }
 
 async function handleFormPhoto(file) {
@@ -722,6 +768,13 @@ function bindEvents() {
     event.target.value = "";
   });
   byId("analyze-button").addEventListener("click", analyzeScan);
+  byId("wine-name").addEventListener("change", placeFromName);
+  byId("label-apply").addEventListener("click", applyLabelText);
+  if (!OCR_AVAILABLE) {
+    byId("analyze-button").hidden = true;
+    byId("scan-manual-button").textContent = "Continuer avec cette photo";
+    byId("scanner-intro").textContent = "Photographiez l’étiquette, puis complétez la fiche à la main. La reconnaissance automatique n’est pas disponible dans la version en ligne.";
+  }
   byId("retake-button").addEventListener("click", resetScanner);
   byId("scan-manual-button").addEventListener("click", continueScanManually);
   byId("wine-form").addEventListener("submit", handleFormSubmit);
@@ -766,7 +819,7 @@ async function init() {
   bindEvents();
   if (!window.location.hash) window.history.replaceState(null, "", "#historique");
   if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   }
   try {
     await refreshWines();
