@@ -16,6 +16,8 @@ import {
 } from "./wine.js";
 
 const byId = (id) => document.getElementById(id);
+// GitHub Pages ne sert que des fichiers statiques : la route /api/scan n’y existe pas.
+const OCR_AVAILABLE = !window.location.hostname.endsWith(".github.io");
 const views = {
   historique: byId("history-view"),
   carte: byId("map-view"),
@@ -286,7 +288,7 @@ async function handleScanFile(file) {
     state.scanImage = optimized;
     byId("scan-image").src = optimized;
     byId("scan-manual-button").hidden = false;
-    setMessage(byId("scan-message"), "Photo prête. Lancez l’analyse ou continuez sans OCR.");
+    setMessage(byId("scan-message"), OCR_AVAILABLE ? "Photo prête. Lancez l’analyse ou continuez sans OCR." : "Photo prête. La reconnaissance d’étiquette n’est pas disponible dans la version en ligne.");
     showScanMode("preview");
   } catch (error) {
     if (request !== state.scanRequest) return;
@@ -297,7 +299,7 @@ async function handleScanFile(file) {
 }
 
 async function analyzeScan() {
-  if (!state.scanImage) return;
+  if (!OCR_AVAILABLE || !state.scanImage) return;
   const request = ++state.scanRequest;
   byId("scan-loading-title").textContent = "Lecture de l’étiquette…";
   byId("scan-loading-text").textContent = "La reconnaissance peut prendre quelques secondes.";
@@ -722,6 +724,11 @@ function bindEvents() {
     event.target.value = "";
   });
   byId("analyze-button").addEventListener("click", analyzeScan);
+  if (!OCR_AVAILABLE) {
+    byId("analyze-button").hidden = true;
+    byId("scan-manual-button").textContent = "Continuer avec cette photo";
+    byId("scanner-intro").textContent = "Photographiez l’étiquette, puis complétez la fiche à la main. La reconnaissance automatique n’est pas disponible dans la version en ligne.";
+  }
   byId("retake-button").addEventListener("click", resetScanner);
   byId("scan-manual-button").addEventListener("click", continueScanManually);
   byId("wine-form").addEventListener("submit", handleFormSubmit);
@@ -766,7 +773,7 @@ async function init() {
   bindEvents();
   if (!window.location.hash) window.history.replaceState(null, "", "#historique");
   if ("serviceWorker" in navigator) {
-    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   }
   try {
     await refreshWines();

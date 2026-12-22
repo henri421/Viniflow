@@ -2,14 +2,16 @@
 <html lang="fr">
   <head>
     <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'">
+    <meta name="referrer" content="no-referrer">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#401d2d">
     <meta name="description" content="Scannez vos étiquettes et gardez la mémoire de chaque vin goûté.">
     <title>Viniflow — Mes vins goûtés</title>
-    <link rel="manifest" href="/manifest.webmanifest">
-    <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
-    <link rel="apple-touch-icon" href="/icons/icon-192.png">
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="./icons/icon-192.png">
+    <link rel="stylesheet" href="./styles.css">
   </head>
   <body>
     <svg class="svg-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -62,7 +64,7 @@
     <a class="skip-link" href="#main-content">Aller au contenu</a>
     <header class="app-header">
       <a class="brand" href="#historique" aria-label="Viniflow, revenir à l’historique">
-        <img src="/icons/icon.svg" alt="" width="42" height="42">
+        <img src="./icons/icon.svg" alt="" width="42" height="42">
         <span>Viniflow</span>
       </a>
       <span class="local-badge"><span class="status-dot" aria-hidden="true"></span> Sur cet appareil</span>
@@ -133,7 +135,7 @@
         <div class="page-heading">
           <p class="eyebrow">Nouvelle dégustation</p>
           <h1 id="scanner-title">Scanner une étiquette</h1>
-          <p>Nous préremplirons la fiche. Vous pourrez vérifier et corriger chaque information avant de l’enregistrer.</p>
+          <p id="scanner-intro">Nous préremplirons la fiche. Vous pourrez vérifier et corriger chaque information avant de l’enregistrer.</p>
         </div>
         <div class="panel scanner-panel">
           <div id="scan-picker" class="scan-picker">
@@ -281,6 +283,6 @@
     </nav>
     <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
     <noscript><p class="noscript">Viniflow a besoin de JavaScript pour enregistrer votre répertoire sur cet appareil.</p></noscript>
-    <script type="module" src="/js/app.js"></script>
+    <script type="module" src="./js/app.js"></script>
   </body>
 </html>

@@ -1,19 +1,19 @@
-const CACHE = "viniflow-shell-v4";
+const CACHE = "viniflow-shell-v5";
 const SHELL = [
-  "/",
-  "/index.html",
-  "/styles.css",
-  "/manifest.webmanifest",
-  "/js/app.js",
-  "/js/backup.js",
-  "/js/db.js",
-  "/js/geo.js",
-  "/js/map.js",
-  "/js/scanner.js",
-  "/js/wine.js",
-  "/icons/icon.svg",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png"
+  "./",
+  "./index.html",
+  "./styles.css",
+  "./manifest.webmanifest",
+  "./js/app.js",
+  "./js/backup.js",
+  "./js/db.js",
+  "./js/geo.js",
+  "./js/map.js",
+  "./js/scanner.js",
+  "./js/wine.js",
+  "./icons/icon.svg",
+  "./icons/icon-192.png",
+  "./icons/icon-512.png"
 ];
 
 self.addEventListener("install", (event) => {
@@ -36,8 +36,8 @@ self.addEventListener("fetch", (event) => {
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request)
-        .then((response) => caches.open(CACHE).then((cache) => cache.put("/index.html", response.clone())).then(() => response))
-        .catch(() => caches.match("/index.html"))
+        .then((response) => caches.open(CACHE).then((cache) => cache.put("./index.html", response.clone())).then(() => response))
+        .catch(() => caches.match("./index.html"))
     );
     return;
   }

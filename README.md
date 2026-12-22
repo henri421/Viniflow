@@ -43,6 +43,12 @@ Ouvrir `http://127.0.0.1:8000`. Le serveur fourni écoute volontairement uniquem
 
 Sans configuration supplémentaire, la saisie manuelle, la photo, les notes, la carte, les sauvegardes et l’historique fonctionnent. Pour utiliser l’appareil photo ou la géolocalisation sur un téléphone, l’application doit être servie depuis un contexte sécurisé HTTPS ; `localhost` est accepté pour les tests sur ordinateur.
 
+## Version en ligne (GitHub Pages)
+
+Le workflow `.github/workflows/pages.yml` lance les tests puis publie le dossier `public/` à chaque mise à jour de `main`. Dans **Settings → Pages**, la source doit être **GitHub Actions**. L’adresse est `https://henri421.github.io/Viniflow/`.
+
+Cette version est statique : la reconnaissance d’étiquette n’y est pas disponible. Les fiches restent dans le navigateur, dans un stockage distinct de celui de la version locale (utiliser l’export puis l’import pour les transférer). Toutes les pages de `henri421.github.io` partagent la même origine et peuvent donc techniquement accéder à ce stockage.
+
 ## Activer la reconnaissance d’étiquette
 
 L’OCR utilise deux appels à l’API Mistral : `mistral-ocr-latest` pour lire l’image, puis `mistral-small-latest` pour structurer les champs. La photo envoyée à Mistral sert uniquement à cette reconnaissance. La clé reste côté serveur et n’est jamais incluse dans le JavaScript du navigateur. Les notes de goût et les arômes ne sont jamais déduits de l’étiquette.
