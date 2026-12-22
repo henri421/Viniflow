@@ -1385,3 +1385,12 @@ h2 {
     transition-duration: 0.01ms !important;
   }
 }
+
+.map-city {
+  fill: #7a6a62;
+}
+
+.map-city-label {
+  fill: #5c4f49;
+  dominant-baseline: middle;
+}

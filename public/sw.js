@@ -1,4 +1,4 @@
-const CACHE = "viniflow-shell-v6";
+const CACHE = "viniflow-shell-v8";
 const SHELL = [
   "./",
   "./index.html",
@@ -7,6 +7,7 @@ const SHELL = [
   "./js/app.js",
   "./js/backup.js",
   "./js/db.js",
+  "./js/europe.js",
   "./js/geo.js",
   "./js/label.js",
   "./js/map.js",

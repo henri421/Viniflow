@@ -2,7 +2,7 @@ import { deleteWine, listWines, saveWine, saveWines } from "./db.js";
 import { BackupError, MAX_BACKUP_BYTES, mergeWines, parseBackup, serializeBackup } from "./backup.js";
 import { analyzeLabel, optimizeImage } from "./scanner.js";
 import { createWineMap } from "./map.js";
-import { parseLabelText } from "./label.js";
+import { findAppellationLocation, parseLabelText } from "./label.js";
 import {
   COMMON_AROMAS,
   filterAndSortWines,
@@ -38,6 +38,7 @@ const state = {
   formPhotoRequest: 0,
   locationRequest: 0,
   prefill: null,
+  autoLocation: null,
   scanImage: null,
   scanRequest: 0,
   mapZoom: 1,
@@ -425,12 +426,27 @@ function openForm(existing = null, prefill = null) {
   byId("save-button").textContent = existing ? "Enregistrer les modifications" : "Enregistrer dans mon répertoire";
   byId("form-ocr-details").hidden = !prefill?.ocrText;
   byId("form-ocr-text").textContent = prefill?.ocrText ?? "";
+  state.autoLocation = null;
+  placeFromName();
   byId("label-text").value = "";
   byId("label-message").textContent = "";
   byId("label-paste").open = !OCR_AVAILABLE && !existing;
   clearFormErrors();
   setMessage(byId("form-message"));
   updateFormPhoto();
+}
+
+function placeFromName() {
+  const inputs = [byId("wine-location-label"), byId("wine-latitude"), byId("wine-longitude")];
+  const current = inputs.map((input) => input.value).join("|");
+  // Une position saisie à la main ou par géolocalisation n’est jamais remplacée.
+  if (current !== "||" && current !== state.autoLocation) return false;
+  const location = findAppellationLocation(byId("wine-name").value);
+  const values = location ? [location.label, String(location.latitude), String(location.longitude)] : ["", "", ""];
+  inputs.forEach((input, index) => { input.value = values[index]; });
+  state.autoLocation = location ? inputs.map((input) => input.value).join("|") : null;
+  byId("location-message").textContent = location ? "Position placée d’après l’appellation. Vous pouvez la modifier." : "";
+  return Boolean(location);
 }
 
 function applyLabelText() {
@@ -451,6 +467,7 @@ function applyLabelText() {
     input.value = fields[key];
     filled.push(label);
   }
+  if (placeFromName()) filled.push("position sur la carte");
   byId("label-message").textContent = filled.length
     ? `Champs remplis : ${filled.join(", ")}. Vérifiez-les et complétez le reste.`
     : "Aucun champ vide n’a pu être rempli avec ce texte. Complétez la fiche à la main.";
@@ -751,6 +768,7 @@ function bindEvents() {
     event.target.value = "";
   });
   byId("analyze-button").addEventListener("click", analyzeScan);
+  byId("wine-name").addEventListener("change", placeFromName);
   byId("label-apply").addEventListener("click", applyLabelText);
   if (!OCR_AVAILABLE) {
     byId("analyze-button").hidden = true;

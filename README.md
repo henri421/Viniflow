@@ -19,7 +19,9 @@ Viniflow est une PWA mobile pour scanner ses étiquettes de vin, constituer un r
 
 Les fiches, les photos, les notes et les coordonnées restent dans le stockage du navigateur. Elles ne sont ni synchronisées ni envoyées à un serveur de sauvegarde. Effacer les données du site dans le navigateur efface également l’historique : pense donc à exporter régulièrement une sauvegarde.
 
-La carte utilise un fond mondial simplifié intégré à l’application : aucun fond de carte ni service de cartographie externe n’est appelé. La géolocalisation n’est demandée qu’après un appui explicite sur « Utiliser ma position » et sa position n’est transmise à aucun tiers par Viniflow.
+La carte utilise un fond mondial simplifié, complété en Europe par les frontières Natural Earth et des villes repères, le tout intégré à l’application : aucun fond de carte ni service de cartographie externe n’est appelé. La géolocalisation n’est demandée qu’après un appui explicite sur « Utiliser ma position » et sa position n’est transmise à aucun tiers par Viniflow.
+
+Quand le nom d’un vin contient une appellation connue (liste intégrée dans `public/js/label.js`), la fiche propose une position approximative de cette appellation, sans appel à un service externe. Cette position reste modifiable et ne remplace jamais une position saisie.
 
 ## Sauvegarder et restaurer
 
