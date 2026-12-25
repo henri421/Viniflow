@@ -66,6 +66,14 @@ class StaticAssetTests(unittest.TestCase):
         for shortcut in manifest["shortcuts"]:
             self.assertTrue(shortcut["url"].startswith("./#"))
 
+    def test_manifest_accepts_android_text_shares(self):
+        manifest = json.loads((PUBLIC / "manifest.webmanifest").read_text(encoding="utf-8"))
+        target = manifest["share_target"]
+        self.assertEqual(target["action"], "./share-target")
+        self.assertEqual(target["method"], "POST")
+        self.assertEqual(target["enctype"], "multipart/form-data")
+        self.assertEqual(target["params"]["text"], "text")
+
     def test_service_worker_shell_is_complete_and_excludes_api(self):
         worker = (PUBLIC / "sw.js").read_text(encoding="utf-8")
         shell_block = re.search(r"const SHELL = \[(.*?)\];", worker, re.DOTALL).group(1)
@@ -76,6 +84,7 @@ class StaticAssetTests(unittest.TestCase):
         self.assertIn("./data/wines.json", shell)
         self.assertIn("./js/geo.js", shell)
         self.assertIn("./js/map.js", shell)
+        self.assertIn("./js/share.js", shell)
         for reference in shell:
             self.assertTrue(reference.startswith("./"), reference)
             path = PUBLIC / (reference[2:] or "index.html")
