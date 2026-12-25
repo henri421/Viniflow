@@ -3,6 +3,7 @@ import { BackupError, MAX_BACKUP_BYTES, mergeWines, parseBackup, serializeBackup
 import { analyzeLabel, optimizeImage } from "./scanner.js";
 import { createWineMap } from "./map.js";
 import { analyzeWithKey } from "./mistral.js";
+import { enrichScanPayload } from "./catalog.js";
 import { findAppellationLocation, parseLabelText } from "./label.js";
 import {
   COMMON_AROMAS,
@@ -222,7 +223,7 @@ function createWineCard(wine) {
   const titleRow = element("div", "wine-card-title");
   titleRow.append(element("h3", "", wine.name), element("span", "vintage-badge", wine.vintage ?? "N.V."));
   const producer = element("p", "wine-producer", wine.winemaker || "Vigneron non renseigné");
-  const location = [wine.region, wine.country].filter(Boolean).join(" · ") || "Région non renseignée";
+  const location = [wine.appellation || wine.region, wine.country].filter(Boolean).join(" · ") || "Région non renseignée";
   const meta = element("p", "wine-meta", location);
   const grapes = element("p", "wine-grapes", wine.grapes?.length ? `Cépages : ${wine.grapes.join(", ")}` : "Cépages non renseignés");
   const footer = element("div", "wine-card-footer");
@@ -322,16 +323,21 @@ async function analyzeScan() {
   setMessage(byId("scan-message"));
   showScanMode("loading");
   try {
-    const payload = ONLINE ? await analyzeWithKey(state.scanImage, apiKey()) : await analyzeLabel(state.scanImage);
+    const scanned = ONLINE ? await analyzeWithKey(state.scanImage, apiKey()) : await analyzeLabel(state.scanImage);
+    let payload = scanned;
+    try {
+      payload = await enrichScanPayload(scanned);
+    } catch {}
     if (request !== state.scanRequest) return;
     state.prefill = {
       ...payload.fields,
       grapes: Array.isArray(payload.fields.grapes) ? payload.fields.grapes.join(", ") : payload.fields.grapes,
       photo: state.scanImage,
       fromScan: true,
-      ocrText: payload.ocrText
+      ocrText: payload.ocrText,
+      catalogMatch: payload.catalogMatch ?? null
     };
-    showToast("Étiquette analysée : vérifiez les champs préremplis.");
+    showToast(payload.catalogMatch ? `Cuvée ${payload.catalogMatch.name} trouvée dans le catalogue : vérifiez la fiche.` : "Étiquette analysée : vérifiez les champs préremplis.");
     navigate("nouveau");
   } catch (error) {
     if (request !== state.scanRequest) return;
@@ -349,7 +355,7 @@ function updateKeySettings() {
   byId("key-summary").textContent = active ? "Reconnaissance activée (gérer la clé)" : "Activer la reconnaissance automatique";
   byId("remove-key").hidden = !active;
   byId("scanner-intro").textContent = active
-    ? "Photographiez l’étiquette : la fiche est préremplie par Mistral. Vérifiez avant d’enregistrer."
+    ? "Photographiez l’étiquette : Mistral lit le texte et le catalogue complète les cuvées connues. Vérifiez avant d’enregistrer."
     : "Sans clé Mistral, la photo est jointe à une fiche à compléter. Activez la reconnaissance ci-dessous.";
 }
 
@@ -439,8 +445,11 @@ function openForm(existing = null, prefill = null) {
   byId("wine-type").value = source.wineType ?? "";
   byId("wine-grapes").value = Array.isArray(source.grapes) ? source.grapes.join(", ") : source.grapes ?? "";
   byId("wine-winemaker").value = source.winemaker ?? "";
+  byId("wine-appellation").value = source.appellation ?? "";
   byId("wine-region").value = source.region ?? "";
   byId("wine-country").value = source.country ?? "";
+  byId("wine-vineyard").value = source.vineyard ?? "";
+  byId("wine-hillside").value = source.hillside ?? "";
   byId("wine-tasted-at").value = source.tastedAt || localToday();
   byId("wine-rating").value = source.rating ?? "";
   byId("wine-aromas").value = Array.isArray(source.aromas) ? source.aromas.join(", ") : source.aromas ?? "";
@@ -454,6 +463,10 @@ function openForm(existing = null, prefill = null) {
   byId("form-title").textContent = existing ? "Modifier ce vin" : prefill?.fromScan ? "Vérifier le vin scanné" : "Ajouter un vin";
   byId("form-eyebrow").textContent = existing ? "Mon répertoire" : prefill?.fromScan ? "Étiquette scannée" : "Nouvelle dégustation";
   byId("form-description").textContent = existing ? "Modifiez les informations puis enregistrez les changements." : prefill?.fromScan ? "Les informations détectées sont préremplies. Vérifiez-les et complétez les champs manquants." : "Renseignez les informations que vous connaissez. Seul le nom est obligatoire.";
+  const catalogMatch = prefill?.catalogMatch ?? null;
+  if (catalogMatch) byId("form-description").textContent = "Cette cuvée correspond à une entrée du catalogue. Vérifiez chaque information avant d’enregistrer.";
+  byId("form-reference").hidden = !catalogMatch;
+  byId("form-reference-text").textContent = catalogMatch ? `${catalogMatch.name} · ${catalogMatch.winemaker}. Champs complétés depuis le catalogue GitHub, sans remplacer les informations déjà lues.` : "";
   byId("form-back").href = existing ? `#vin/${encodeURIComponent(existing.id)}` : "#historique";
   byId("save-button").disabled = false;
   byId("save-button").textContent = existing ? "Enregistrer les modifications" : "Enregistrer dans mon répertoire";
@@ -461,6 +474,7 @@ function openForm(existing = null, prefill = null) {
   byId("form-ocr-text").textContent = prefill?.ocrText ?? "";
   state.autoLocation = null;
   placeFromName();
+  if (catalogMatch && source.location) byId("location-message").textContent = "Position approximative issue du catalogue. Vous pouvez la modifier.";
   byId("label-text").value = "";
   byId("label-message").textContent = "";
   byId("label-paste").open = !ocrAvailable() && !existing;
@@ -570,8 +584,11 @@ async function handleFormSubmit(event) {
     wineType: byId("wine-type").value,
     grapes: byId("wine-grapes").value,
     winemaker: byId("wine-winemaker").value,
+    appellation: byId("wine-appellation").value,
     region: byId("wine-region").value,
     country: byId("wine-country").value,
+    vineyard: byId("wine-vineyard").value,
+    hillside: byId("wine-hillside").value,
     tastedAt: byId("wine-tasted-at").value,
     rating: byId("wine-rating").value,
     aromas: byId("wine-aromas").value,
@@ -628,8 +645,11 @@ function renderDetail(wine) {
   content.append(titleRow, element("p", "detail-producer", wine.winemaker || "Vigneron non renseigné"));
   const details = element("dl", "detail-grid");
   addDetailItem(details, "Année", wine.vintage ? String(wine.vintage) : "");
+  addDetailItem(details, "Appellation", wine.appellation);
   addDetailItem(details, "Région", wine.region);
   addDetailItem(details, "Vigneron", wine.winemaker);
+  addDetailItem(details, "Vignoble / lieu-dit", wine.vineyard);
+  addDetailItem(details, "Versant / coteau", wine.hillside);
   addDetailItem(details, "Pays", wine.country);
   content.append(details);
   const grapesSection = element("section", "detail-section");
@@ -672,7 +692,7 @@ function renderDetail(wine) {
     const mapLink = element("a", "detail-map-link", "Voir sur la carte");
     mapLink.href = `#carte/${encodeURIComponent(wine.id)}`;
     locationSection.append(
-      element("h2", "", "Lieu de dégustation"),
+      element("h2", "", "Lieu sur la carte"),
       element("p", "detail-location-label", label),
       map,
       element("p", "detail-coordinates", `${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}`),

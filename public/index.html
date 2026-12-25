@@ -135,7 +135,7 @@
         <div class="page-heading">
           <p class="eyebrow">Nouvelle dégustation</p>
           <h1 id="scanner-title">Scanner une étiquette</h1>
-          <p id="scanner-intro">Nous préremplirons la fiche. Vous pourrez vérifier et corriger chaque information avant de l’enregistrer.</p>
+          <p id="scanner-intro">Nous préremplirons la fiche avec le texte de l’étiquette et le catalogue de cuvées. Vous pourrez vérifier et corriger chaque information avant de l’enregistrer.</p>
         </div>
         <div class="panel scanner-panel">
           <div id="scan-picker" class="scan-picker">
@@ -215,6 +215,10 @@
           <summary>Voir le texte détecté sur l’étiquette</summary>
           <pre id="form-ocr-text"></pre>
         </details>
+        <div id="form-reference" class="reference-notice" role="status" hidden>
+          <strong>Cuvée trouvée dans le catalogue</strong>
+          <p id="form-reference-text"></p>
+        </div>
         <details id="label-paste" class="ocr-details form-ocr-details label-paste">
           <summary>Coller le texte de l’étiquette</summary>
           <p class="field-hint">Reconnaissez le texte avec votre téléphone (Google Lens ou Texte en direct), copiez-le puis collez-le ici. Seuls les champs vides sont remplis. Répétez pour la contre-étiquette.</p>
@@ -248,7 +252,10 @@
             <div class="form-grid">
               <label class="field field-full"><span>Cépages</span><input id="wine-grapes" name="grapes" maxlength="500" autocomplete="off" placeholder="Ex. Merlot, Cabernet Franc"><small class="field-hint">Séparez les cépages par des virgules.</small></label>
               <label class="field field-full"><span>Vigneron ou domaine</span><input id="wine-winemaker" name="winemaker" maxlength="160" autocomplete="off" placeholder="Ex. Famille Dupont"></label>
-              <label class="field"><span>Région</span><input id="wine-region" name="region" maxlength="160" autocomplete="off" placeholder="Ex. Bordeaux"></label>
+              <label class="field"><span>Appellation</span><input id="wine-appellation" name="appellation" maxlength="160" autocomplete="off" placeholder="Ex. Sancerre"></label>
+              <label class="field"><span>Région</span><input id="wine-region" name="region" maxlength="160" autocomplete="off" placeholder="Ex. Vallée de la Loire"></label>
+              <label class="field"><span>Vignoble / lieu-dit</span><input id="wine-vineyard" name="vineyard" maxlength="160" autocomplete="off" placeholder="Ex. Les Monts Damnés"></label>
+              <label class="field"><span>Versant / coteau</span><input id="wine-hillside" name="hillside" maxlength="160" autocomplete="off" placeholder="Ex. Première côte, exposition sud"></label>
               <label class="field"><span>Pays</span><input id="wine-country" name="country" maxlength="160" autocomplete="off" placeholder="Ex. France"></label>
             </div>
           </fieldset>

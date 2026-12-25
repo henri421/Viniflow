@@ -6,6 +6,7 @@ Viniflow est une PWA mobile pour scanner ses étiquettes de vin, constituer un r
 
 - Photo de l’étiquette avec l’appareil photo ou depuis la galerie.
 - OCR Mistral et extraction du nom, de l’année, des cépages, du vigneron, de la région, du pays et du type de vin.
+- Catalogue GitHub de cuvées précises pour compléter le producteur, l’appellation, les cépages, le vignoble, le versant et la position sur la carte.
 - Formulaire de vérification avant chaque enregistrement, avec repli manuel si l’OCR est indisponible.
 - Historique local avec photo, date de dégustation, recherche insensible aux accents et filtre par type.
 - Note de 1 à 5, arômes libres ou suggérés et commentaire de goût multiligne.
@@ -67,6 +68,36 @@ Modèles facultatifs à surcharger avec `MISTRAL_OCR_MODEL` et `MISTRAL_EXTRACTI
 
 Sans clé, le endpoint `/api/scan` répond `OCR_NOT_CONFIGURED` et l’interface propose de continuer avec la photo en saisie manuelle. Une étiquette peu lisible peut aussi produire des champs vides ou incorrects : il faut toujours vérifier la fiche avant de l’enregistrer.
 
+## Catalogue de cuvées
+
+`public/data/wines.json` est le référentiel de cuvées versionné sur GitHub. Il contient cinq entrées initiales documentées par une URL `source`, mais il n’est pas exhaustif : il doit être enrichi avec les domaines et les cuvées que tu rencontres. Le fichier est inclus dans le cache de la PWA.
+
+Après l’OCR, `public/js/catalog.js` recherche le nom et les alias de chaque cuvée dans les champs structurés et dans le texte reconnu. Le producteur et l’appellation renforcent la correspondance ; une ambiguïté entre plusieurs entrées est ignorée plutôt que devinée. Seuls les champs vides sont complétés : les informations OCR déjà présentes et le millésime ne sont jamais écrasés. Les coordonnées du catalogue sont approximatives et restent modifiables dans le formulaire.
+
+Le catalogue est distinct de l’historique personnel. Les vins que tu valides sont enregistrés dans IndexedDB sur l’appareil, avec leurs photos, notes et millésimes ; le catalogue ne synchronise ni ne modifie ces fiches.
+
+Pour ajouter une cuvée, copie une entrée dans le tableau `wines` et adapte ses champs :
+
+```json
+{
+  "id": "producteur-cuvee",
+  "name": "Nom de la cuvée",
+  "aliases": ["Autre nom présent sur l’étiquette"],
+  "winemaker": "Producteur ou domaine",
+  "appellation": "Appellation",
+  "region": "Région viticole",
+  "country": "Pays",
+  "vineyard": "Vignoble ou lieu-dit",
+  "hillside": "Versant, coteau et exposition",
+  "grapes": ["Cépage"],
+  "wineType": "red",
+  "location": { "latitude": 47.0, "longitude": 4.0, "label": "Lieu (position approximative)" },
+  "source": "https://example.com/source"
+}
+```
+
+`id` doit être unique ; `name`, `winemaker` et `appellation` sont obligatoires. `grapes` doit être un tableau, et les autres champs peuvent être omis. `wineType` accepte `red`, `white`, `rose`, `sparkling`, `dessert` ou `other`. Toute source fournie doit utiliser HTTPS. Le catalogue décrit une cuvée commerciale, pas un millésime particulier : l’année est lue sur la bouteille et conservée dans le champ `vintage` de chaque fiche locale.
+
 ## Tests
 
 Prérequis supplémentaires pour les tests JavaScript : Node.js 22+.
@@ -75,7 +106,7 @@ Prérequis supplémentaires pour les tests JavaScript : Node.js 22+.
 npm test
 ```
 
-La suite couvre la validation des fiches et des coordonnées, les notes et arômes, la recherche, le tri, les statistiques, la projection et le zoom de la carte, les allers-retours et refus de sauvegardes JSON, les transactions IndexedDB simulées, les erreurs du scanner, l’extraction OCR simulée, les imports de modules, les ressources PWA et les routes HTTP en loopback. Aucun test ne nécessite d’appel réseau à Mistral ou à un service de cartographie.
+La suite couvre la validation des fiches et des coordonnées, les notes et arômes, la recherche, le tri, les statistiques, la reconnaissance et l’enrichissement par le catalogue, la projection et le zoom de la carte, les allers-retours et refus de sauvegardes JSON, les transactions IndexedDB simulées, les erreurs du scanner, l’extraction OCR simulée, les imports de modules, les ressources PWA et les routes HTTP en loopback. Aucun test ne nécessite d’appel réseau à Mistral ou à un service de cartographie.
 
 Commandes de vérification supplémentaires :
 
@@ -88,6 +119,8 @@ python3 -m json.tool public/manifest.webmanifest >/dev/null
 
 - `public/js/app.js` : navigation, rendu des écrans, export et import.
 - `public/js/backup.js` : format JSON versionné, validation et fusion des sauvegardes.
+- `public/js/catalog.js` : chargement, validation et reconnaissance des cuvées du catalogue.
+- `public/data/wines.json` : référentiel GitHub des cuvées, cépages, terroirs et positions.
 - `public/js/db.js` : persistance IndexedDB et transactions groupées.
 - `public/js/wine.js` : modèle de fiche versionné, validation, recherche et statistiques.
 - `public/js/scanner.js` : optimisation des images et appel au endpoint OCR.
@@ -99,6 +132,6 @@ python3 -m json.tool public/manifest.webmanifest >/dev/null
 
 ## Modèle de données et évolutions
 
-Les nouvelles fiches utilisent `schemaVersion: 2` avec les champs facultatifs `rating`, `aromas`, `tasteNotes` et `location`. Les fiches de la version 1 restent lisibles et passent en version 2 lorsqu’elles sont modifiées ou importées. Les dates de création et de modification sont conservées.
+Les nouvelles fiches utilisent `schemaVersion: 3` avec les champs facultatifs `rating`, `aromas`, `tasteNotes`, `location`, `appellation`, `vineyard` et `hillside`. Les fiches des versions 1 et 2 restent lisibles et passent en version 3 lorsqu’elles sont modifiées ou importées. Les dates de création et de modification sont conservées.
 
 Les sauvegardes utilisent un format enveloppe distinct avec `application: "Viniflow"` et `formatVersion: 1`. Les prochaines évolutions pourront porter sur la synchronisation chiffrée et un fond de carte plus détaillé, tout en préservant le fonctionnement local de l’historique.

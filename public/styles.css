@@ -927,6 +927,21 @@ h2 {
   background: var(--paper);
 }
 
+.reference-notice {
+  margin: 0 0 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--gold);
+  border-radius: 0.75rem;
+  color: var(--burgundy);
+  background: #f5ecdf;
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.reference-notice p {
+  margin: 0.35rem 0 0;
+}
+
 .wine-form {
   display: grid;
   gap: 1rem;

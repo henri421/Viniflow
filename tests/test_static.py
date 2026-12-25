@@ -72,6 +72,8 @@ class StaticAssetTests(unittest.TestCase):
         shell = re.findall(r'"([^"]+)"', shell_block)
         self.assertIn("./js/app.js", shell)
         self.assertIn("./js/backup.js", shell)
+        self.assertIn("./js/catalog.js", shell)
+        self.assertIn("./data/wines.json", shell)
         self.assertIn("./js/geo.js", shell)
         self.assertIn("./js/map.js", shell)
         for reference in shell:

@@ -33,7 +33,7 @@ function backupWith(records) {
   return JSON.stringify(createBackup(records, NOW));
 }
 
-test("serializeBackup et parseBackup préservent une fiche complète et la migrent en version 2", () => {
+test("serializeBackup et parseBackup préservent une fiche complète et la migrent en version 3", () => {
   const serialized = serializeBackup([wine], NOW);
   const [restored] = parseBackup(serialized, NOW);
   assert.equal(restored.id, wine.id);
@@ -45,7 +45,21 @@ test("serializeBackup et parseBackup préservent une fiche complète et la migre
   assert.equal(restored.photo, wine.photo);
   assert.equal(restored.createdAt, wine.createdAt);
   assert.equal(restored.updatedAt, wine.updatedAt);
-  assert.equal(restored.schemaVersion, 2);
+  assert.equal(restored.schemaVersion, 3);
+});
+
+test("parseBackup préserve l’appellation, le vignoble et le versant", () => {
+  const detailed = {
+    ...wine,
+    schemaVersion: 3,
+    appellation: "Vouvray",
+    vineyard: "Le Mont",
+    hillside: "Première côte, exposition sud"
+  };
+  const [restored] = parseBackup(serializeBackup([detailed], NOW), NOW);
+  assert.equal(restored.appellation, "Vouvray");
+  assert.equal(restored.vineyard, "Le Mont");
+  assert.equal(restored.hillside, "Première côte, exposition sud");
 });
 
 test("parseBackup refuse les fichiers vides, invalides ou étrangers", () => {

@@ -45,8 +45,11 @@ test("wineFromForm conserve l’identité et la date de création lors d’une m
     vintage: "2018",
     grapes: "Cabernet Franc, Merlot",
     winemaker: "Famille Example",
-    region: "Saint-Émilion",
+    appellation: "Saint-Émilion",
+    region: "Bordeaux",
     country: "France",
+    vineyard: "Clos Example",
+    hillside: "Coteau sud",
     wineType: "red",
     tastedAt: "2026-01-02",
     rating: "4",
@@ -62,11 +65,15 @@ test("wineFromForm conserve l’identité et la date de création lors d’une m
   assert.equal(wine.name, "Château Example");
   assert.equal(wine.vintage, 2018);
   assert.deepEqual(wine.grapes, ["Cabernet Franc", "Merlot"]);
+  assert.equal(wine.appellation, "Saint-Émilion");
+  assert.equal(wine.region, "Bordeaux");
+  assert.equal(wine.vineyard, "Clos Example");
+  assert.equal(wine.hillside, "Coteau sud");
   assert.equal(wine.rating, 4);
   assert.deepEqual(wine.aromas, ["Fruits rouges", "Vanille"]);
   assert.equal(wine.tasteNotes, "Attaque souple\nLongue finale");
   assert.deepEqual(wine.location, { latitude: 44.8378, longitude: -0.5792, label: "Domaine Example" });
-  assert.equal(wine.schemaVersion, 2);
+  assert.equal(wine.schemaVersion, 3);
 });
 
 test("normalizeAromas et normalizeRating gardent des valeurs facultatives valides", () => {
@@ -102,6 +109,20 @@ test("filterAndSortWines recherche sans tenir compte des accents et trie par dé
   assert.deepEqual(filterAndSortWines(wines, "cote").map((wine) => wine.id), ["2"]);
   assert.deepEqual(filterAndSortWines(wines, "", "red").map((wine) => wine.id), ["2", "1"]);
   assert.deepEqual(filterAndSortWines(wines, "chenin").map((wine) => wine.id), ["3"]);
+});
+
+test("filterAndSortWines recherche dans l’appellation, le vignoble et le versant", () => {
+  const wines = [{
+    id: "1",
+    name: "Cuvée exemple",
+    appellation: "Vouvray",
+    vineyard: "Le Mont",
+    hillside: "Exposition sud",
+    createdAt: "2026-01-01"
+  }];
+  assert.deepEqual(filterAndSortWines(wines, "vouvray").map((wine) => wine.id), ["1"]);
+  assert.deepEqual(filterAndSortWines(wines, "le mont").map((wine) => wine.id), ["1"]);
+  assert.deepEqual(filterAndSortWines(wines, "exposition").map((wine) => wine.id), ["1"]);
 });
 
 test("filterAndSortWines retrouve les arômes et les commentaires de goût", () => {
