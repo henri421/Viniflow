@@ -1,4 +1,4 @@
-const CACHE = "viniflow-shell-v12";
+const CACHE = "viniflow-shell-v13";
 const SHARE_CACHE = "viniflow-shares";
 const SHELL = [
   "./",

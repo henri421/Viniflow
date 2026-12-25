@@ -20,7 +20,19 @@ test("analyzeLabel transmet la photo et retourne les champs extraits", async () 
   assert.equal(request.url, "/api/scan");
   assert.equal(request.options.method, "POST");
   assert.equal(JSON.parse(request.options.body).image, "data:image/jpeg;base64,abc");
+  assert.equal(JSON.parse(request.options.body).extraction, "local");
   assert.equal(result.fields.name, "Château Example");
+});
+
+test("analyzeLabel structure localement une réponse OCR sans champs", async () => {
+  const result = await analyzeLabel("data:image/jpeg;base64,abc", async () => ({
+    ok: true,
+    json: async () => ({ ocrText: "RULLY\n2024\nDOMAINE JACQUES DURY" })
+  }));
+  assert.equal(result.fields.name, "Rully");
+  assert.equal(result.fields.vintage, 2024);
+  assert.equal(result.fields.winemaker, "Domaine Jacques Dury");
+  assert.deepEqual(result.fields.grapes, []);
 });
 
 test("analyzeLabel explique une panne réseau sans exposer d’erreur technique", async () => {

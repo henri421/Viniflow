@@ -1,4 +1,4 @@
-import { normalizeSearch } from "./wine.js";
+import { normalizeGrapes, normalizeSearch } from "./wine.js";
 
 // Répartit dans les champs d’une fiche le texte d’une étiquette reconnu par le téléphone.
 // Seules les informations présentes dans le texte, ou liées sans ambiguïté à une appellation
@@ -218,5 +218,14 @@ export function parseLabelText(text) {
     region,
     country,
     wineType: findWineType(folded)
+  };
+}
+
+export function fieldsFromOcrText(text) {
+  const fields = parseLabelText(text);
+  return {
+    ...fields,
+    grapes: normalizeGrapes(fields.grapes),
+    wineType: fields.wineType || null
   };
 }

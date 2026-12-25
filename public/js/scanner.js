@@ -1,3 +1,5 @@
+import { fieldsFromOcrText } from "./label.js";
+
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
 export class ScanError extends Error {
@@ -71,7 +73,7 @@ export async function analyzeLabel(imageDataUrl, fetchImplementation = fetch) {
     response = await fetchImplementation("/api/scan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ image: imageDataUrl })
+      body: JSON.stringify({ image: imageDataUrl, extraction: "local" })
     });
   } catch {
     throw new ScanError("Le serveur OCR est injoignable. Vérifiez qu’il est démarré et que vous êtes connecté.", "OCR_UNAVAILABLE");
@@ -83,8 +85,9 @@ export async function analyzeLabel(imageDataUrl, fetchImplementation = fetch) {
       payload?.error?.code ?? "SCAN_FAILED"
     );
   }
-  if (!payload?.fields || typeof payload.fields !== "object") {
-    throw new ScanError("La réponse du scan est incomplète. Réessayez ou saisissez la fiche manuellement.", "SCAN_INVALID");
+  if (payload?.fields && typeof payload.fields === "object") return payload;
+  if (typeof payload?.ocrText === "string" && payload.ocrText.trim()) {
+    return { ...payload, fields: fieldsFromOcrText(payload.ocrText) };
   }
-  return payload;
+  throw new ScanError("La réponse du scan est incomplète. Réessayez ou saisissez la fiche manuellement.", "SCAN_INVALID");
 }
