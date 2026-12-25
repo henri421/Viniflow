@@ -169,7 +169,7 @@
         </div>
         <details id="key-settings" class="ocr-details key-settings" hidden>
           <summary id="key-summary">Activer la reconnaissance automatique</summary>
-          <p class="field-hint">Saisissez votre propre clé API Mistral. Elle reste enregistrée sur cet appareil et n’est envoyée qu’à Mistral, avec la photo à analyser. Préférez une clé réservée à Viniflow, avec une limite de dépense.</p>
+          <p class="field-hint">Saisissez votre propre clé API Mistral. Elle reste enregistrée sur cet appareil et n’est envoyée qu’à Mistral, avec la photo à analyser. L’app utilise un seul appel OCR, puis une extraction locale pour limiter les tokens. Préférez une clé réservée à Viniflow, avec une limite de dépense.</p>
           <label class="field"><span>Clé API Mistral</span><input id="api-key" type="password" autocomplete="off" spellcheck="false"></label>
           <div class="key-actions">
             <button id="save-key" class="button button-small button-primary" type="button">Enregistrer la clé</button>

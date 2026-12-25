@@ -5,7 +5,7 @@ Viniflow est une PWA mobile pour scanner ses étiquettes de vin, constituer un r
 ## Fonctionnalités
 
 - Photo de l’étiquette avec l’appareil photo ou depuis la galerie.
-- OCR Mistral et extraction du nom, de l’année, des cépages, du vigneron, de la région, du pays et du type de vin.
+- OCR Mistral en un seul appel, puis extraction locale du nom, de l’année, des cépages, du vigneron, de la région, du pays et du type de vin pour limiter les tokens.
 - Sur Android, réception du texte reconnu par Google Lens via le menu Partager, sans clé Mistral.
 - Catalogue GitHub de cuvées précises pour compléter le producteur, l’appellation, les cépages, le vignoble, le versant et la position sur la carte.
 - Formulaire de vérification avant chaque enregistrement, avec repli manuel si l’OCR est indisponible.
@@ -49,13 +49,13 @@ Sans configuration supplémentaire, la saisie manuelle, la photo, les notes, la 
 
 ## Version en ligne (GitHub Pages)
 
-Le workflow `.github/workflows/pages.yml` lance les tests sur les pull requests, puis publie le dossier `public/` à chaque mise à jour de `main`. Dans **Settings → Pages**, la source doit être **GitHub Actions**. L’adresse est `https://henri421.github.io/Viniflow/`.
+Le workflow `.github/workflows/pages.yml` lance les tests sur les pull requests, puis publie le dossier `public/` à chaque mise à jour de `main`. Dans **Settings → Pages**, la source doit être **GitHub Actions**. L’adresse est `https://henri421.github.io/Viniflow/` et le lien direct du scanner est `https://henri421.github.io/Viniflow/#scanner`.
 
 Cette version est statique. Pour la reconnaissance automatique d’une photo, chaque utilisateur saisit sa propre clé Mistral dans l’écran **Scanner** ; elle est conservée dans le navigateur et n’est envoyée qu’à `api.mistral.ai`. Sans clé, la photo est jointe à la fiche. Sur Android, on peut aussi partager directement le texte reconnu par Google Lens vers Viniflow, sans clé Mistral. Dans tous les cas, on peut coller dans la fiche le texte reconnu par le téléphone (Google Lens, Texte en direct) ; seuls les champs vides sont remplis et le catalogue est consulté. Les fiches restent dans le navigateur, dans un stockage distinct de celui de la version locale (utiliser l’export puis l’import pour les transférer). Toutes les pages de `henri421.github.io` partagent la même origine et peuvent donc techniquement accéder à ce stockage.
 
 ## Activer la reconnaissance d’étiquette
 
-L’OCR utilise deux appels à l’API Mistral : `mistral-ocr-latest` pour lire l’image, puis `mistral-small-latest` pour structurer les champs. La photo envoyée à Mistral sert uniquement à cette reconnaissance. La clé reste côté serveur et n’est jamais incluse dans le JavaScript du navigateur. Les notes de goût et les arômes ne sont jamais déduits de l’étiquette.
+L’application utilise un seul appel à `mistral-ocr-latest` pour lire l’image. Le texte est ensuite structuré localement par `public/js/label.js`, puis enrichi par le catalogue, sans appel à `mistral-small-latest` : cela réduit la consommation de tokens. Le serveur local accepte `extraction: "local"`, utilisé par l’app, et conserve l’ancien mode structuré pour compatibilité. La photo envoyée à Mistral sert uniquement à cette reconnaissance. Les notes de goût et les arômes ne sont jamais déduits de l’étiquette.
 
 Dans un terminal Bash, charger la clé sans l’afficher ni l’écrire dans l’historique des commandes :
 
@@ -65,7 +65,7 @@ export MISTRAL_API_KEY
 python3 server.py
 ```
 
-Modèles facultatifs à surcharger avec `MISTRAL_OCR_MODEL` et `MISTRAL_EXTRACTION_MODEL`.
+`MISTRAL_OCR_MODEL` permet de changer le modèle OCR. `MISTRAL_EXTRACTION_MODEL` ne concerne que l’ancien mode structuré du serveur, pas le mode économe de l’app.
 
 Sans clé, le endpoint `/api/scan` répond `OCR_NOT_CONFIGURED` et l’interface propose de continuer avec la photo en saisie manuelle. Une étiquette peu lisible peut aussi produire des champs vides ou incorrects : il faut toujours vérifier la fiche avant de l’enregistrer.
 
@@ -118,7 +118,7 @@ Prérequis supplémentaires pour les tests JavaScript : Node.js 22+.
 npm test
 ```
 
-La suite couvre la validation des fiches et des coordonnées, les notes et arômes, la recherche, le tri, les statistiques, la reconnaissance et l’enrichissement par le catalogue, le partage Android et la suppression du texte temporaire, la projection et le zoom de la carte, les allers-retours et refus de sauvegardes JSON, les transactions IndexedDB simulées, les erreurs du scanner, l’extraction OCR simulée, les imports de modules, les ressources PWA et les routes HTTP en loopback. Aucun test ne nécessite d’appel réseau à Mistral ou à un service de cartographie.
+La suite couvre la validation des fiches et des coordonnées, les notes et arômes, la recherche, le tri, les statistiques, la reconnaissance en mode économe avec un seul appel OCR, l’enrichissement par le catalogue, le partage Android et la suppression du texte temporaire, la projection et le zoom de la carte, les allers-retours et refus de sauvegardes JSON, les transactions IndexedDB simulées, les erreurs du scanner, l’extraction OCR simulée, les imports de modules, les ressources PWA et les routes HTTP en loopback. Aucun test ne nécessite d’appel réseau à Mistral ou à un service de cartographie.
 
 Commandes de vérification supplémentaires :
 

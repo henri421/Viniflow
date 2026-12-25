@@ -61,6 +61,22 @@ class WineExtractionTests(unittest.TestCase):
         self.assertIn("Château Example\n2019", result["ocrText"])
         self.assertNotIn("unit-test-secret", json.dumps(calls[0][1]))
 
+    def test_scan_local_mode_skips_chat_extraction(self):
+        calls = []
+
+        def request(path, payload, api_key):
+            calls.append(path)
+            return {"pages": [{"markdown": "RULLY\n2024"}]}
+
+        result = server.scan_label(
+            "data:image/jpeg;base64,abc",
+            api_key="unit-test-secret",
+            request_function=request,
+            extraction="local"
+        )
+        self.assertEqual(calls, ["/v1/ocr"])
+        self.assertEqual(result, {"ocrText": "RULLY\n2024"})
+
     def test_scan_rejects_an_empty_ocr_result(self):
         def request(path, payload, api_key):
             return {"pages": []}
