@@ -146,6 +146,7 @@
               <label class="button button-primary file-button"><svg class="icon" aria-hidden="true"><use href="#icon-camera"></use></svg>Prendre une photo<input id="camera-input" type="file" accept="image/*" capture="environment" hidden></label>
               <label class="button button-secondary file-button"><svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg>Choisir une image<input id="gallery-input" type="file" accept="image/*" hidden></label>
             </div>
+            <p class="field-hint">Sur Android, sans clé Mistral : ouvre Google Lens, sélectionne le texte de l’étiquette, puis choisis <strong>Partager → Viniflow</strong>. L’application doit être installée.</p>
           </div>
           <div id="scan-preview" class="scan-preview" hidden>
             <img id="scan-image" alt="Aperçu de l’étiquette sélectionnée">
@@ -221,7 +222,7 @@
         </div>
         <details id="label-paste" class="ocr-details form-ocr-details label-paste">
           <summary>Coller le texte de l’étiquette</summary>
-          <p class="field-hint">Reconnaissez le texte avec votre téléphone (Google Lens ou Texte en direct), copiez-le puis collez-le ici. Seuls les champs vides sont remplis. Répétez pour la contre-étiquette.</p>
+          <p class="field-hint">Reconnaissez le texte avec votre téléphone (Google Lens ou Texte en direct), copiez-le puis collez-le ici. Seuls les champs vides sont remplis et le catalogue de cuvées est consulté. Répétez pour la contre-étiquette.</p>
           <label class="field"><span class="sr-only">Texte de l’étiquette</span><textarea id="label-text" rows="5" maxlength="4000"></textarea></label>
           <button id="label-apply" class="button button-secondary" type="button">Remplir les champs vides</button>
           <p id="label-message" class="field-hint" role="status" aria-live="polite"></p>

@@ -4,6 +4,7 @@ import { analyzeLabel, optimizeImage } from "./scanner.js";
 import { createWineMap } from "./map.js";
 import { analyzeWithKey } from "./mistral.js";
 import { enrichScanPayload } from "./catalog.js";
+import { readSharedText } from "./share.js";
 import { findAppellationLocation, parseLabelText } from "./label.js";
 import {
   COMMON_AROMAS,
@@ -356,7 +357,7 @@ function updateKeySettings() {
   byId("remove-key").hidden = !active;
   byId("scanner-intro").textContent = active
     ? "Photographiez l’étiquette : Mistral lit le texte et le catalogue complète les cuvées connues. Vérifiez avant d’enregistrer."
-    : "Sans clé Mistral, la photo est jointe à une fiche à compléter. Activez la reconnaissance ci-dessous.";
+    : "Sans clé Mistral, sur Android, utilise Google Lens puis Partager → Viniflow, ou colle le texte dans la fiche.";
 }
 
 function saveKey(value) {
@@ -431,6 +432,12 @@ function updateFormPhoto() {
   else image.removeAttribute("src");
 }
 
+function showCatalogMatch(catalogMatch, defaultDescription) {
+  byId("form-description").textContent = catalogMatch ? "Cette cuvée correspond à une entrée du catalogue. Vérifiez chaque information avant d’enregistrer." : defaultDescription;
+  byId("form-reference").hidden = !catalogMatch;
+  byId("form-reference-text").textContent = catalogMatch ? `${catalogMatch.name} · ${catalogMatch.winemaker}. Champs complétés depuis le catalogue GitHub, sans remplacer les informations déjà lues.` : "";
+}
+
 function openForm(existing = null, prefill = null) {
   const source = existing ?? prefill ?? {};
   const form = byId("wine-form");
@@ -462,11 +469,9 @@ function openForm(existing = null, prefill = null) {
   updateAromaSuggestions();
   byId("form-title").textContent = existing ? "Modifier ce vin" : prefill?.fromScan ? "Vérifier le vin scanné" : "Ajouter un vin";
   byId("form-eyebrow").textContent = existing ? "Mon répertoire" : prefill?.fromScan ? "Étiquette scannée" : "Nouvelle dégustation";
-  byId("form-description").textContent = existing ? "Modifiez les informations puis enregistrez les changements." : prefill?.fromScan ? "Les informations détectées sont préremplies. Vérifiez-les et complétez les champs manquants." : "Renseignez les informations que vous connaissez. Seul le nom est obligatoire.";
+  const defaultDescription = existing ? "Modifiez les informations puis enregistrez les changements." : prefill?.fromScan ? "Les informations détectées sont préremplies. Vérifiez-les et complétez les champs manquants." : "Renseignez les informations que vous connaissez. Seul le nom est obligatoire.";
   const catalogMatch = prefill?.catalogMatch ?? null;
-  if (catalogMatch) byId("form-description").textContent = "Cette cuvée correspond à une entrée du catalogue. Vérifiez chaque information avant d’enregistrer.";
-  byId("form-reference").hidden = !catalogMatch;
-  byId("form-reference-text").textContent = catalogMatch ? `${catalogMatch.name} · ${catalogMatch.winemaker}. Champs complétés depuis le catalogue GitHub, sans remplacer les informations déjà lues.` : "";
+  showCatalogMatch(catalogMatch, defaultDescription);
   byId("form-back").href = existing ? `#vin/${encodeURIComponent(existing.id)}` : "#historique";
   byId("save-button").disabled = false;
   byId("save-button").textContent = existing ? "Enregistrer les modifications" : "Enregistrer dans mon répertoire";
@@ -496,28 +501,63 @@ function placeFromName() {
   return Boolean(location);
 }
 
-function applyLabelText() {
-  const fields = parseLabelText(byId("label-text").value);
-  const targets = {
-    name: ["wine-name", "nom"],
-    vintage: ["wine-vintage", "année"],
-    wineType: ["wine-type", "type"],
-    grapes: ["wine-grapes", "cépages"],
-    winemaker: ["wine-winemaker", "vigneron"],
-    region: ["wine-region", "région"],
-    country: ["wine-country", "pays"]
-  };
-  const filled = [];
-  for (const [key, [id, label]] of Object.entries(targets)) {
-    const input = byId(id);
-    if (!fields[key] || input.value.trim()) continue;
-    input.value = fields[key];
-    filled.push(label);
+async function applyLabelText() {
+  const button = byId("label-apply");
+  button.disabled = true;
+  try {
+    const text = byId("label-text").value;
+    if (!text.trim()) {
+      byId("label-message").textContent = "Colle d’abord le texte reconnu par ton téléphone.";
+      return;
+    }
+    let fields = parseLabelText(text);
+    let catalogMatch = null;
+    byId("label-message").textContent = "Lecture du texte et recherche dans le catalogue…";
+    try {
+      const enriched = await enrichScanPayload({ fields, ocrText: text });
+      fields = enriched.fields;
+      catalogMatch = enriched.catalogMatch;
+    } catch {}
+    const targets = {
+      name: ["wine-name", "nom"],
+      vintage: ["wine-vintage", "année"],
+      wineType: ["wine-type", "type"],
+      grapes: ["wine-grapes", "cépages"],
+      winemaker: ["wine-winemaker", "vigneron"],
+      appellation: ["wine-appellation", "appellation"],
+      region: ["wine-region", "région"],
+      country: ["wine-country", "pays"],
+      vineyard: ["wine-vineyard", "vignoble"],
+      hillside: ["wine-hillside", "versant"]
+    };
+    const filled = [];
+    for (const [key, [id, label]] of Object.entries(targets)) {
+      const input = byId(id);
+      const value = fields[key];
+      const empty = Array.isArray(value) ? value.length === 0 : !value;
+      if (empty || input.value.trim()) continue;
+      input.value = Array.isArray(value) ? value.join(", ") : value;
+      filled.push(label);
+    }
+    const locationInputs = [byId("wine-location-label"), byId("wine-latitude"), byId("wine-longitude")];
+    const currentLocation = locationInputs.map((input) => input.value).join("|");
+    if (currentLocation === "||" && fields.location) {
+      const values = [fields.location.label, String(fields.location.latitude), String(fields.location.longitude)];
+      locationInputs.forEach((input, index) => { input.value = values[index]; });
+      state.autoLocation = locationInputs.map((input) => input.value).join("|");
+      byId("location-message").textContent = "Position approximative issue du catalogue. Vous pouvez la modifier.";
+      filled.push("position sur la carte");
+    } else if (placeFromName()) {
+      filled.push("position sur la carte");
+    }
+    const defaultDescription = state.formExisting ? "Modifiez les informations puis enregistrez les changements." : "Les informations extraites du texte sont préremplies. Vérifiez-les et complétez les champs manquants.";
+    showCatalogMatch(catalogMatch, defaultDescription);
+    byId("label-message").textContent = filled.length
+      ? `Champs remplis : ${filled.join(", ")}. Vérifiez-les et complétez le reste.`
+      : "Aucun champ vide n’a pu être rempli avec ce texte. Complétez la fiche à la main.";
+  } finally {
+    button.disabled = false;
   }
-  if (placeFromName()) filled.push("position sur la carte");
-  byId("label-message").textContent = filled.length
-    ? `Champs remplis : ${filled.join(", ")}. Vérifiez-les et complétez le reste.`
-    : "Aucun champ vide n’a pu être rempli avec ce texte. Complétez la fiche à la main.";
 }
 
 async function handleFormPhoto(file) {
@@ -864,14 +904,31 @@ function bindEvents() {
     }
   });
   window.addEventListener("hashchange", renderRoute);
-  window.addEventListener("offline", () => showToast("Mode hors ligne : l’historique reste disponible, mais l’OCR nécessite une connexion."));
+  window.addEventListener("offline", () => showToast("Mode hors ligne : l’historique reste disponible ; l’OCR Mistral nécessite une connexion."));
+}
+
+async function consumeSharedText() {
+  const shareUrl = window.location.href;
+  const id = new URLSearchParams(window.location.search).get("share");
+  if (!id) return null;
+  window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
+  try {
+    const text = await readSharedText(id, shareUrl);
+    if (!text) throw new Error("Texte partagé introuvable.");
+    return text;
+  } catch {
+    showToast("Le texte partagé n’a pas pu être lu. Réessaie depuis Google Lens.");
+    return null;
+  }
 }
 
 async function init() {
+  const sharedText = await consumeSharedText();
   byId("wine-vintage").max = String(new Date().getFullYear() + 1);
   initAromaSuggestions();
   bindEvents();
-  if (!window.location.hash) window.history.replaceState(null, "", "#historique");
+  if (sharedText) window.history.replaceState(null, "", `${window.location.pathname}#nouveau`);
+  else if (!window.location.hash) window.history.replaceState(null, "", "#historique");
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
   }
@@ -881,6 +938,12 @@ async function init() {
     showToast("Le stockage local est indisponible. Autorisez-le dans votre navigateur pour enregistrer des vins.");
   }
   renderRoute();
+  if (sharedText) {
+    byId("label-text").value = sharedText;
+    byId("label-paste").open = true;
+    await applyLabelText();
+    showToast("Texte reçu : vérifie la fiche avant de l’enregistrer.");
+  }
 }
 
 init();

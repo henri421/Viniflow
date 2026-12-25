@@ -6,6 +6,7 @@ Viniflow est une PWA mobile pour scanner ses étiquettes de vin, constituer un r
 
 - Photo de l’étiquette avec l’appareil photo ou depuis la galerie.
 - OCR Mistral et extraction du nom, de l’année, des cépages, du vigneron, de la région, du pays et du type de vin.
+- Sur Android, réception du texte reconnu par Google Lens via le menu Partager, sans clé Mistral.
 - Catalogue GitHub de cuvées précises pour compléter le producteur, l’appellation, les cépages, le vignoble, le versant et la position sur la carte.
 - Formulaire de vérification avant chaque enregistrement, avec repli manuel si l’OCR est indisponible.
 - Historique local avec photo, date de dégustation, recherche insensible aux accents et filtre par type.
@@ -48,9 +49,9 @@ Sans configuration supplémentaire, la saisie manuelle, la photo, les notes, la 
 
 ## Version en ligne (GitHub Pages)
 
-Le workflow `.github/workflows/pages.yml` lance les tests puis publie le dossier `public/` à chaque mise à jour de `main`. Dans **Settings → Pages**, la source doit être **GitHub Actions**. L’adresse est `https://henri421.github.io/Viniflow/`.
+Le workflow `.github/workflows/pages.yml` lance les tests sur les pull requests, puis publie le dossier `public/` à chaque mise à jour de `main`. Dans **Settings → Pages**, la source doit être **GitHub Actions**. L’adresse est `https://henri421.github.io/Viniflow/`.
 
-Cette version est statique. Pour la reconnaissance d’étiquette, chaque utilisateur saisit sa propre clé Mistral dans l’écran **Scanner** ; elle est conservée dans le navigateur et n’est envoyée qu’à `api.mistral.ai`. Sans clé, la photo est jointe à la fiche. À la place, on peut coller dans la fiche le texte reconnu par le téléphone (Google Lens, Texte en direct) ; seuls les champs vides sont remplis. Les fiches restent dans le navigateur, dans un stockage distinct de celui de la version locale (utiliser l’export puis l’import pour les transférer). Toutes les pages de `henri421.github.io` partagent la même origine et peuvent donc techniquement accéder à ce stockage.
+Cette version est statique. Pour la reconnaissance automatique d’une photo, chaque utilisateur saisit sa propre clé Mistral dans l’écran **Scanner** ; elle est conservée dans le navigateur et n’est envoyée qu’à `api.mistral.ai`. Sans clé, la photo est jointe à la fiche. Sur Android, on peut aussi partager directement le texte reconnu par Google Lens vers Viniflow, sans clé Mistral. Dans tous les cas, on peut coller dans la fiche le texte reconnu par le téléphone (Google Lens, Texte en direct) ; seuls les champs vides sont remplis et le catalogue est consulté. Les fiches restent dans le navigateur, dans un stockage distinct de celui de la version locale (utiliser l’export puis l’import pour les transférer). Toutes les pages de `henri421.github.io` partagent la même origine et peuvent donc techniquement accéder à ce stockage.
 
 ## Activer la reconnaissance d’étiquette
 
@@ -68,11 +69,22 @@ Modèles facultatifs à surcharger avec `MISTRAL_OCR_MODEL` et `MISTRAL_EXTRACTI
 
 Sans clé, le endpoint `/api/scan` répond `OCR_NOT_CONFIGURED` et l’interface propose de continuer avec la photo en saisie manuelle. Une étiquette peu lisible peut aussi produire des champs vides ou incorrects : il faut toujours vérifier la fiche avant de l’enregistrer.
 
+## OCR depuis Android sans clé Mistral
+
+1. Dans Chrome, installer Viniflow depuis la version GitHub Pages et ouvrir l’application installée une première fois.
+2. Ouvrir Google Lens, photographier l’étiquette et sélectionner le texte reconnu.
+3. Choisir **Partager → Viniflow** dans le menu Android.
+4. Vérifier la fiche préremplie puis l’enregistrer. Le catalogue complète les champs vides comme pour le scan Mistral.
+
+Le manifeste déclare une cible de partage en `POST`. Le service worker intercepte cette requête, conserve le texte temporairement dans le cache `viniflow-shares`, puis redirige vers la fiche avec un identifiant aléatoire. L’URL ne contient pas le texte ; celui-ci est lu puis supprimé du cache temporaire. Aucune photo n’est envoyée par ce parcours et le texte n’est ajouté à l’historique qu’après validation de la fiche.
+
+Si Viniflow n’apparaît pas dans le menu Partager, vérifier que la PWA est bien installée et à jour, puis l’ouvrir une fois. Le copier-coller dans **Coller le texte de l’étiquette** reste disponible en solution de repli.
+
 ## Catalogue de cuvées
 
 `public/data/wines.json` est le référentiel de cuvées versionné sur GitHub. Il contient cinq entrées initiales documentées par une URL `source`, mais il n’est pas exhaustif : il doit être enrichi avec les domaines et les cuvées que tu rencontres. Le fichier est inclus dans le cache de la PWA.
 
-Après l’OCR, `public/js/catalog.js` recherche le nom et les alias de chaque cuvée dans les champs structurés et dans le texte reconnu. Le producteur et l’appellation renforcent la correspondance ; une ambiguïté entre plusieurs entrées est ignorée plutôt que devinée. Seuls les champs vides sont complétés : les informations OCR déjà présentes et le millésime ne sont jamais écrasés. Les coordonnées du catalogue sont approximatives et restent modifiables dans le formulaire.
+Après l’OCR, lors d’un collage ou d’un partage Android, `public/js/catalog.js` recherche le nom et les alias de chaque cuvée dans les champs structurés et dans le texte reconnu. Le producteur et l’appellation renforcent la correspondance ; une ambiguïté entre plusieurs entrées est ignorée plutôt que devinée. Seuls les champs vides sont complétés : les informations OCR déjà présentes et le millésime ne sont jamais écrasés. Les coordonnées du catalogue sont approximatives et restent modifiables dans le formulaire.
 
 Le catalogue est distinct de l’historique personnel. Les vins que tu valides sont enregistrés dans IndexedDB sur l’appareil, avec leurs photos, notes et millésimes ; le catalogue ne synchronise ni ne modifie ces fiches.
 
@@ -106,13 +118,14 @@ Prérequis supplémentaires pour les tests JavaScript : Node.js 22+.
 npm test
 ```
 
-La suite couvre la validation des fiches et des coordonnées, les notes et arômes, la recherche, le tri, les statistiques, la reconnaissance et l’enrichissement par le catalogue, la projection et le zoom de la carte, les allers-retours et refus de sauvegardes JSON, les transactions IndexedDB simulées, les erreurs du scanner, l’extraction OCR simulée, les imports de modules, les ressources PWA et les routes HTTP en loopback. Aucun test ne nécessite d’appel réseau à Mistral ou à un service de cartographie.
+La suite couvre la validation des fiches et des coordonnées, les notes et arômes, la recherche, le tri, les statistiques, la reconnaissance et l’enrichissement par le catalogue, le partage Android et la suppression du texte temporaire, la projection et le zoom de la carte, les allers-retours et refus de sauvegardes JSON, les transactions IndexedDB simulées, les erreurs du scanner, l’extraction OCR simulée, les imports de modules, les ressources PWA et les routes HTTP en loopback. Aucun test ne nécessite d’appel réseau à Mistral ou à un service de cartographie.
 
 Commandes de vérification supplémentaires :
 
 ```bash
 for file in public/js/*.js public/sw.js tests/*.test.js; do node --check "$file" || exit 1; done
 python3 -m json.tool public/manifest.webmanifest >/dev/null
+python3 -m json.tool public/data/wines.json >/dev/null
 ```
 
 ## Structure
@@ -124,10 +137,11 @@ python3 -m json.tool public/manifest.webmanifest >/dev/null
 - `public/js/db.js` : persistance IndexedDB et transactions groupées.
 - `public/js/wine.js` : modèle de fiche versionné, validation, recherche et statistiques.
 - `public/js/scanner.js` : optimisation des images et appel au endpoint OCR.
+- `public/js/share.js` : lecture validée et suppression des textes partagés temporairement.
 - `public/js/geo.js` : projection géographique et calcul du cadrage.
 - `public/js/map.js` : fond mondial simplifié et marqueurs SVG hors ligne.
 - `server.py` : serveur statique loopback et proxy OCR sans exposition de la clé.
-- `public/sw.js` : cache de l’application, avec exclusion explicite des routes `/api/`.
+- `public/sw.js` : cache de l’application, réception des partages Android et exclusion explicite des routes `/api/`.
 - `tests/` : tests JavaScript et Python sans dépendances externes.
 
 ## Modèle de données et évolutions
