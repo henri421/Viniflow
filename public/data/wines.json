@@ -1,0 +1,104 @@
+{
+  "formatVersion": 1,
+  "wines": [
+    {
+      "id": "drc-romanee-conti",
+      "name": "Romanée-Conti",
+      "aliases": ["La Romanée-Conti", "Romanée Conti"],
+      "winemaker": "Domaine de la Romanée-Conti",
+      "appellation": "Romanée-Conti",
+      "region": "Bourgogne",
+      "country": "France",
+      "vineyard": "Romanée-Conti",
+      "hillside": "Côte de Nuits, versant est",
+      "grapes": ["Pinot Noir"],
+      "wineType": "red",
+      "location": {
+        "latitude": 47.157,
+        "longitude": 4.95,
+        "label": "Romanée-Conti (position approximative)"
+      },
+      "source": "https://www.bourgogne-wines.com/wine-and-terroir/bourgogne-and-its-appellations/romanee-conti,2458,9253.html"
+    },
+    {
+      "id": "leflaive-chevalier-montrachet",
+      "name": "Chevalier-Montrachet",
+      "aliases": ["Chevalier Montrachet", "Chevalier-Montrachet Grand Cru"],
+      "winemaker": "Domaine Leflaive",
+      "appellation": "Chevalier-Montrachet",
+      "region": "Bourgogne",
+      "country": "France",
+      "vineyard": "Chevalier-Montrachet",
+      "hillside": "Côte de Beaune",
+      "grapes": ["Chardonnay"],
+      "wineType": "white",
+      "location": {
+        "latitude": 46.95,
+        "longitude": 4.75,
+        "label": "Chevalier-Montrachet (position approximative)"
+      },
+      "source": "https://www.leflaive.fr/en_US/wine/chevalier-montrachet"
+    },
+    {
+      "id": "fournier-les-monts-damnes",
+      "name": "Les Monts Damnés",
+      "aliases": ["Monts Damnés", "Sancerre Les Monts Damnés"],
+      "winemaker": "Fournier Père et Fils",
+      "appellation": "Sancerre",
+      "region": "Vallée de la Loire",
+      "country": "France",
+      "vineyard": "Les Monts Damnés",
+      "hillside": "Coteau de Chavignol, 340 m",
+      "grapes": ["Sauvignon Blanc"],
+      "wineType": "white",
+      "location": {
+        "latitude": 47.33,
+        "longitude": 2.84,
+        "label": "Les Monts Damnés (position approximative)"
+      },
+      "source": "https://www.fournier-pere-fils.com/en/wine/les-monts-damnes/"
+    },
+    {
+      "id": "huet-vouvray-le-mont-sec",
+      "name": "Le Mont Sec",
+      "aliases": ["Vouvray Le Mont Sec", "Vouvray Sec Le Mont"],
+      "winemaker": "Domaine Huet",
+      "appellation": "Vouvray",
+      "region": "Vallée de la Loire",
+      "country": "France",
+      "vineyard": "Le Mont",
+      "hillside": "Première côte, exposition sud",
+      "grapes": ["Chenin"],
+      "wineType": "white",
+      "location": {
+        "latitude": 47.41,
+        "longitude": 0.8,
+        "label": "Le Mont, Vouvray (position approximative)"
+      },
+      "source": "https://www.domainehuet.com/"
+    },
+    {
+      "id": "zind-humbrecht-rangen-clos-saint-urbain",
+      "name": "Rangen de Thann Clos Saint Urbain",
+      "aliases": [
+        "Gewurztraminer Rangen",
+        "Gewurztraminer Rangen de Thann Clos Saint Urbain",
+        "Rangen Clos Saint Urbain"
+      ],
+      "winemaker": "Domaine Zind-Humbrecht",
+      "appellation": "Rangen de Thann",
+      "region": "Alsace",
+      "country": "France",
+      "vineyard": "Clos Saint Urbain",
+      "hillside": "Vallée de la Thur, versant sud très escarpé",
+      "grapes": ["Gewurztraminer"],
+      "wineType": "white",
+      "location": {
+        "latitude": 47.81,
+        "longitude": 7.1,
+        "label": "Rangen de Thann (position approximative)"
+      },
+      "source": "https://www.zindhumbrecht.fr/en/our-bio-dynamic-wines/529-gewuzrtraminer-rangen-de-thann-clos-saint-urbain-grand-cru-2022.html"
+    }
+  ]
+}
